@@ -1,0 +1,79 @@
+'use client'
+
+import { useState } from 'react'
+import { ChevronLeft, AlertTriangle } from 'lucide-react'
+import TablesBoard from './tables/TablesBoard'
+import PosClient, { type PosProduct } from './PosClient'
+import { usePosBack } from './usePosBack'
+import type { RefSection } from '@/lib/features/pos/offline/types'
+import type { SectionRef } from './menuGroups'
+
+export type TodayTotal = { revenue: number; count: number }
+
+/**
+ * One POS screen. The tables board is the base; "+ Quick sale" swaps in the walk-in
+ * cart in place (local state — no route change, so it stays offline-first). Both flows
+ * share the server-loaded menu; the board keeps its own IndexedDB tab state.
+ */
+export default function PosHome({
+  products, sections, todayTotal, todayClosed = false,
+}: {
+  products: PosProduct[]
+  sections: RefSection[]
+  todayTotal: TodayTotal
+  /** Today's drawer has already been counted — a further sale invalidates that count. */
+  todayClosed?: boolean
+}) {
+  const [mode, setMode] = useState<'board' | 'quick'>('board')
+  usePosBack(mode === 'quick', () => setMode('board'))   // browser Back → leave quick sale
+
+  // Shown on BOTH paths — a sale can be rung from the board or from quick sale, and
+  // either one invalidates a count that has already been taken.
+  const banner = todayClosed ? <DayClosedBanner /> : null
+
+  if (mode === 'quick') {
+    return (
+      <div className="max-w-2xl mx-auto px-4 pt-6 pb-8">
+        <button
+          onClick={() => setMode('board')}
+          className="inline-flex items-center gap-1 text-stone-500 text-sm mb-3"
+        >
+          <ChevronLeft size={16} /> Tables
+        </button>
+        {banner}
+        <h1 className="text-xl font-semibold mb-3">Quick sale</h1>
+        <PosClient products={products} sections={sections as unknown as SectionRef[]} />
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {banner && <div className="max-w-2xl mx-auto px-4 pt-4">{banner}</div>}
+      <TablesBoard
+        products={products}
+        sections={sections}
+        todayTotal={todayTotal}
+        onQuickSale={() => setMode('quick')}
+      />
+    </>
+  )
+}
+
+/**
+ * Warns rather than blocks. Refusing a paying customer at 9:15pm because the drawer was
+ * counted at 9:00 would be a worse failure than a stale count — so the sale goes
+ * through, and the cashier is told what it costs them: another count before they leave.
+ */
+function DayClosedBanner() {
+  return (
+    <div className="mb-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex items-start gap-2">
+      <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-700" />
+      <p className="text-sm text-amber-900">
+        Today&apos;s drawer is already counted. A sale now means the day needs re-counting
+        before you leave — you can redo it on{' '}
+        <a href="/day-close" className="underline font-medium">Close the day</a>.
+      </p>
+    </div>
+  )
+}

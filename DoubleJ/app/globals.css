@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Hide the native scrollbar. macOS + iPad use auto-hiding overlay scrollbars that CSS
+   can't force always-visible, so the POS category strip hides the native bar and renders
+   its own always-visible indicator (see MenuPicker). */
+.no-scrollbar {
+  scrollbar-width: none;                       /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;                               /* Chrome / Safari */
+}

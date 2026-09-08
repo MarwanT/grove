@@ -1,0 +1,21 @@
+-- Lock down clamp_tab_item_delivered, which shipped without the revoke/grant pair every
+-- other function in 20260825120000 and 20260829120000 carries.
+--
+-- Verified on dev before this migration:
+--   clamp_tab_item_delivered => =X/postgres | postgres=X/postgres | anon=X/postgres
+--                               | authenticated=X/postgres | service_role=X/postgres
+-- against a correctly locked function:
+--   sync_tab                 => postgres=X/postgres | service_role=X/postgres
+--
+-- The leading `=X/postgres` is PUBLIC. Not exploitable — a trigger function cannot be
+-- called directly, it errors on the missing trigger context — but the deny-by-default
+-- posture is meant to hold for every function in `public` without anyone having to reason
+-- about whether a particular one is harmless, and production would have inherited the hole
+-- on release. schema.sql's closing loop already covers it, so a database rebuilt from the
+-- mirror was never affected; only one built by replaying migrations.
+--
+-- Revoke from PUBLIC, not merely from `authenticated`: EXECUTE is granted to PUBLIC at
+-- creation and `authenticated` inherits through it, so naming the role alone is a no-op.
+-- That also strips service_role (it holds no explicit grant), hence the grant back.
+revoke all on function public.clamp_tab_item_delivered() from public, anon, authenticated;
+grant execute on function public.clamp_tab_item_delivered() to service_role;

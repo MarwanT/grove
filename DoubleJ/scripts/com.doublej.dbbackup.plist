@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.mallool.dbbackup</string>
+  <string>com.doublej.dbbackup</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/Users/marwantutunji/Workspace/Client/Mallool/MalloolApp/scripts/backup_prod_db.sh</string>
+    <string>/Users/marwantutunji/Workspace/Client/Marwan/Grove/DoubleJ/scripts/backup_prod_db.sh</string>
   </array>
   <key>StartCalendarInterval</key>
   <array>
@@ -21,7 +21,7 @@
   <key>StandardOutPath</key>
   <string>/dev/null</string>
   <key>StandardErrorPath</key>
-  <string>/Users/marwantutunji/Library/Logs/mallool-backup.log</string>
+  <string>/Users/marwantutunji/Library/Logs/doublej-backup.log</string>
   <key>RunAtLoad</key>
   <false/>
   <key>ProcessType</key>

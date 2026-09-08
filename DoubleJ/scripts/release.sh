@@ -1,5 +1,6 @@
 #!/bin/bash
-# Production release. Cuts a semver release from `development`:
+# DoubleJ production release (Acorn POS template — re-render, do not edit). Cuts a
+# semver release from `development`:
 #   1. preflight (clean tree, on development, in sync, tests pass, tools authed,
 #      prod DB has no un-applied migrations)
 #   2. merge development -> main (--no-ff) with a "Release vX.Y.Z" commit
@@ -13,7 +14,7 @@ set -uo pipefail
 
 BUMP="${1:-}"
 DRY=""; [ "${2:-}" = "--dry-run" ] && DRY=1
-cd "$(cd "$(dirname "$0")/.." && pwd)"   # -> MalloolApp/
+cd "$(cd "$(dirname "$0")/.." && pwd)"   # -> the host root
 
 die()  { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 info() { printf '\033[36m• %s\033[0m\n' "$*"; }
@@ -38,8 +39,8 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
 fi
 
 info "running tests…"
-if ! npm test >/tmp/mallool_release_test.log 2>&1; then
-  tail -30 /tmp/mallool_release_test.log; die "tests failed — fix before releasing."
+if ! npm test >/tmp/doublej_release_test.log 2>&1; then
+  tail -30 /tmp/doublej_release_test.log; die "tests failed — fix before releasing."
 fi
 ok "tests pass"
 
@@ -56,7 +57,8 @@ set -a; . ./.env.local; set +a
 # `--linked` resolves through the CLI's link state, which is NOT guaranteed to be prod
 # (e.g. someone linked the dev project while debugging). Refuse unless the linked ref is
 # the production project — otherwise the backup (prod) and the push (elsewhere) diverge.
-PROD_REF="edtgarvbdjxdpielnnhz"
+PROD_REF="TODO_PROD_REF"
+case "$PROD_REF" in TODO_*) die "scripts/release.sh was rendered without a production project ref — run: npx acorn-pos render --prod-ref <ref> --dev-ref <ref>";; esac
 linked_ref="$(cat supabase/.temp/project-ref 2>/dev/null || true)"
 [ "$linked_ref" = "$PROD_REF" ] || die "Supabase CLI is linked to '${linked_ref:-nothing}', not prod ($PROD_REF). Run: supabase link --project-ref $PROD_REF"
 check_prod_migrations() {   # sets UPTODATE / PENDING from a fresh dry-run

@@ -12,6 +12,14 @@
  *       renders assets/sw.js into public/sw.js. The two render values default to what
  *       lib/acorn-pos.ts declares (read textually: brand.swCacheName and paths.home).
  *
+ *   acorn-pos render [--app-name DoubleJ] [--slug doublej] [--env-prefix DOUBLEJ]
+ *                    [--prod-ref X] [--dev-ref Y] [--time-zone Asia/Beirut] [--mode explicit]
+ *       Renders the host templates: scripts/* (always rewritten — they are artifacts,
+ *       customised through env), and, only when absent, lib/acorn-pos.ts,
+ *       public/manifest.json, public/_headers and the host-bootstrap migration.
+ *       Defaults come from lib/acorn-pos.ts when it exists. Without --prod-ref/--dev-ref
+ *       the scripts carry TODO_ refs and refuse to run until re-rendered.
+ *
  * Runs from the host directory. Exit 1 on any problem in --check mode.
  */
 import { spawnSync } from 'node:child_process'
@@ -48,7 +56,8 @@ function fail(msg) { console.error(`acorn-pos: ${msg}`); process.exit(1) }
 
 if (cmd === 'mount') mount()
 else if (cmd === 'sync') sync()
-else fail('usage: acorn-pos <mount|sync> [--check] [--force] [--app dir] [--config module] [--sw-cache name] [--shell path]')
+else if (cmd === 'render') render()
+else fail('usage: acorn-pos <mount|sync|render> [--check] [--force] … (see the header of bin/acorn-pos.mjs)')
 
 function mount() {
   const appDir = resolve(HOST, flags.app ?? 'app')
@@ -104,4 +113,54 @@ function sync() {
   mkdirSync(dirname(hostSw), { recursive: true })
   writeFileSync(hostSw, renderServiceWorker(readFileSync(tpl, 'utf8'), vars))
   console.log(`acorn-pos sync: migrations copied to supabase/migrations/, public/sw.js rendered (${vars.swCacheName}, shell ${vars.shell})`)
+}
+
+function hostConfigValues() {
+  const file = join(HOST, 'lib/acorn-pos.ts')
+  const src = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  const pick = (re) => re.exec(src)?.[1]
+  return {
+    appName:  flags['app-name'] ?? pick(/brand:\s*\{[^}]*\bname:\s*'([^']+)'/),
+    slug:     flags.slug         ?? pick(/swCacheName:\s*'([^']+)'/),
+    shell:    flags.shell        ?? pick(/home:\s*'([^']+)'/) ?? '/pos',
+    timeZone: flags['time-zone'] ?? pick(/timeZone:\s*'([^']+)'/) ?? 'Asia/Beirut',
+    mode:     flags.mode         ?? pick(/mode:\s*'([^']+)'/) ?? 'calendar',
+  }
+}
+
+function render() {
+  const v = hostConfigValues()
+  if (!v.appName || !v.slug) fail('cannot read brand.name / brand.swCacheName from lib/acorn-pos.ts — pass --app-name and --slug')
+  const vars = {
+    __APP_NAME__: v.appName, __SLUG__: v.slug, __SHELL__: v.shell,
+    __ENV_PREFIX__: flags['env-prefix'] ?? v.slug.toUpperCase().replace(/[^A-Z0-9]/g, '_'),
+    __PROD_REF__: flags['prod-ref'] ?? 'TODO_PROD_REF', __DEV_REF__: flags['dev-ref'] ?? 'TODO_DEV_REF',
+    __TIME_ZONE__: v.timeZone, __BUSINESS_DAY_MODE__: v.mode,
+    __HOST_DIR__: HOST, __HOME__: process.env.HOME ?? '~',
+  }
+  const fill = (text) => Object.entries(vars).reduce((t, [k, val]) => t.replaceAll(k, val), text)
+  const tpl = join(PKG, 'templates')
+  const write = (from, to, { always }) => {
+    const target = join(HOST, to)
+    if (!always && existsSync(target)) { console.log(`kept     ${to}  (exists — host-owned)`); return }
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, fill(readFileSync(join(tpl, from), 'utf8')))
+    console.log(`${always ? 'rendered' : 'created '} ${to}`)
+  }
+  for (const name of readdirSync(join(tpl, 'scripts'))) {
+    write(`scripts/${name}`, `scripts/${fill(name)}`, { always: true })
+  }
+  write('lib/acorn-pos.example.ts', 'lib/acorn-pos.ts', { always: false })
+  write('public/manifest.json', 'public/manifest.json', { always: false })
+  write('public/_headers', 'public/_headers', { always: false })
+  const migDir = join(HOST, 'supabase', 'migrations')
+  const hasBootstrap = existsSync(migDir) && readdirSync(migDir).some(n => n.endsWith('_host_bootstrap.sql'))
+  if (hasBootstrap) console.log('kept     supabase/migrations/*_host_bootstrap.sql  (exists — host-owned)')
+  else {
+    const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+    write('supabase/host-bootstrap.sql', `supabase/migrations/${stamp}_host_bootstrap.sql`, { always: true })
+  }
+  if (vars.__PROD_REF__.startsWith('TODO_') || vars.__DEV_REF__.startsWith('TODO_')) {
+    console.log('note: rendered without --prod-ref / --dev-ref — the scripts refuse to run until re-rendered with the project refs')
+  }
 }

@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authedRoute } from '../../server'
-import { todayInBeirut } from '../../core/calendar'
+import { authedRoute, getAcornPos } from '../../server'
 import { patchDayCloseSchema } from '../../core/ledger'
 import {
   reviewDayClose, amendDayClose, getDayCloseById, LedgerServiceError,
@@ -48,7 +47,7 @@ export const PATCH = authedRoute(
         if (!existing) {
           return NextResponse.json({ error: 'Day close not found' }, { status: 404 })
         }
-        if (existing.businessDate !== todayInBeirut()) {
+        if (existing.businessDate !== getAcornPos().calendar.today()) {
           return NextResponse.json(
             { error: "Only an owner can re-count a previous day. Ask an owner to correct it." },
             { status: 403 },

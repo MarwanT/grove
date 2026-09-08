@@ -8,7 +8,8 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 /** Application role (NOT Postgres's auth.role()). See docs/mallool/rbac-2026-08-10.md. */
 export type AppRoleName = 'owner' | 'cashier'
-export type ReceiptCurrency = 'usd' | 'lbp'
+import type { Currency } from '../config'
+export type ReceiptCurrency = Currency
 /** Kept only until the POS page stops reading `products.cost_class` (Stage 1, ports commit). */
 export type ProductCostClass = 'produced' | 'assembled' | 'resale'
 export type LedgerDirection = 'in' | 'out'

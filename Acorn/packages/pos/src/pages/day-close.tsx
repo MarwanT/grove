@@ -1,24 +1,23 @@
 import { AlertTriangle, Check } from 'lucide-react'
-import { createAdminClient } from '../server'
-import { formatUSD } from '../core/money'
-import { todayInBeirut, formatLongDate } from '../core/calendar'
+import { createAdminClient, getAcornPos } from '../server'
+import { formatUSD, formatLbp } from '../core/money'
 import { dayExpected, getDayClose, listDayCloses } from '../core/ledger'
 import { DayCloseForm } from '../react'
 import { RecountForm } from '../react'
 import { currentRole } from '../server'
 
-const fmtLbp = (n: number) => `${Math.round(n).toLocaleString('en-US')} LL`
 
 /**
  * End-of-day close. Design: docs/day-close-2026-08-07.md
  *
- * Expected drawer contents = sale revenue + tips for the Beirut business date (tips
+ * Expected drawer contents = sale revenue + tips for the business date (tips
  * are not revenue, but they are physically in the drawer). Each currency reconciles
  * in its own native units — see lib/domain/ledger/dayClose.ts for why.
  */
 export default async function DayClosePage() {
   const supabase = createAdminClient()
-  const today = todayInBeirut()
+  const { calendar, currencies } = getAcornPos()
+  const today = calendar.today()
 
   const [expected, existing, recent, openTabs, role] = await Promise.all([
     dayExpected(supabase, today),
@@ -35,7 +34,7 @@ export default async function DayClosePage() {
   return (
     <div className="px-5 py-6 pb-28 max-w-lg mx-auto">
       <h1 className="text-2xl font-semibold text-stone-800">Close the day</h1>
-      <p className="text-stone-500 text-sm mt-1">{formatLongDate(today)}</p>
+      <p className="text-stone-500 text-sm mt-1">{calendar.formatLongDate(today)}</p>
 
       <div className="mt-6">
         {existing ? (
@@ -59,11 +58,11 @@ export default async function DayClosePage() {
                 className="rounded-xl border border-stone-200 bg-white px-4 py-3 flex items-center justify-between"
               >
                 <div>
-                  <p className="text-sm font-medium text-stone-800">{formatLongDate(c.businessDate)}</p>
+                  <p className="text-sm font-medium text-stone-800">{calendar.formatLongDate(c.businessDate)}</p>
                   <p className="text-xs text-stone-500 mt-0.5">
                     {c.varianceUsd === 0 && c.varianceLbp === 0
                       ? 'Balanced'
-                      : `${formatUSD(c.varianceUsd)} · ${fmtLbp(c.varianceLbp)}`}
+                      : `${formatUSD(c.varianceUsd)}${currencies.secondary ? ` · ${formatLbp(c.varianceLbp, currencies.secondary.label)}` : ''}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
@@ -137,11 +136,12 @@ function ClosedCard({ close, expected, canRecount }: {
 }
 
 function Row({ label, usd, lbp, emphasis }: { label: string; usd: number; lbp: number; emphasis?: boolean }) {
+  const { currencies: { secondary } } = getAcornPos()
   return (
     <div className="flex justify-between">
       <dt className="text-stone-500">{label}</dt>
       <dd className={emphasis ? 'font-medium text-amber-800' : 'text-stone-800'}>
-        {formatUSD(usd)} · {fmtLbp(lbp)}
+        {formatUSD(usd)}{secondary && ` · ${formatLbp(lbp, secondary.label)}`}
       </dd>
     </div>
   )

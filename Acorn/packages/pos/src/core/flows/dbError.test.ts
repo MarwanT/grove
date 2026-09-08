@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nextDbError, type DbError } from './dbError'
+import { nextDbError, type DbError, windowLockMessage } from './dbError'
 
 /**
  * The boot-banner rule, whose previous inline form — `setDbError(bootError ?? clear)` —
@@ -11,7 +11,7 @@ import { nextDbError, type DbError } from './dbError'
 describe('nextDbError', () => {
   const write: DbError = { message: "Couldn't open that tab — storage refused the write.", source: 'write' }
   const signedOut: DbError = { message: 'Signed out — sign in to sync tables.', source: 'server' }
-  const read: DbError = { message: 'Another Mallool window is open. Close it, then reload this one.', source: 'read' }
+  const read: DbError = { message: windowLockMessage('Mallool'), source: 'read' }
 
   it('a standing write message is never touched by boot, whatever the outcome', () => {
     expect(nextDbError(write, 'auth', 3)).toBe(write)

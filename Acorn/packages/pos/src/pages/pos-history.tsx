@@ -1,22 +1,20 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { createAdminClient } from '../server'
+import { createAdminClient, getAcornPos } from '../server'
 import { listPosSales, type PosSaleRow } from '../core/ledger'
 import { formatUSD } from '../core/money'
-import { formatLongDate, beirutWeekStartDay, beirutWeekStartIso, formatWeekRange } from '../core/calendar'
 import { SaleDateEditor } from '../react'
 
-const TZ = 'Asia/Beirut'
-const dayKey = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso))
-const timeOf = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 const cutoffIso = (days: number) => new Date(Date.now() - days * 24 * 3600 * 1000).toISOString()
 const itemSummary = (s: PosSaleRow) => s.lines.map(l => `${Number(l.qty)}× ${l.name}`).join(', ')
 const paidOf = (s: PosSaleRow) => s.totalUsd + s.tipUsd
 
 export default async function PosHistoryPage() {
+  const { calendar } = getAcornPos()
+  const dayKey = calendar.dayOf
   const supabase = createAdminClient()
   // Window from the Monday of ~4 weeks ago so every week shown is complete.
-  const sales = await listPosSales(supabase, beirutWeekStartIso(cutoffIso(28)))
+  const sales = await listPosSales(supabase, calendar.weekStartIso(cutoffIso(28)))
 
   // A split-payment sale keeps its tab_id while the tab is still open (more to pay). Such a row
   // must NOT link to /pos/tables/[id] — that shows the live editor, not this payment's bill. Only
@@ -28,7 +26,7 @@ export default async function PosHistoryPage() {
   // insertion order gives newest week first, and newest day first within each week.
   const weeks = new Map<string, Map<string, PosSaleRow[]>>()
   for (const s of sales) {
-    const wk = beirutWeekStartDay(s.occurredAt)
+    const wk = calendar.weekStartDay(s.occurredAt)
     const dk = dayKey(s.occurredAt)
     if (!weeks.has(wk)) weeks.set(wk, new Map())
     const days = weeks.get(wk)!
@@ -55,7 +53,7 @@ export default async function PosHistoryPage() {
             <div key={weekKey} className="mb-6">
               {/* week summary — the headline metric per week (was the single monthly banner) */}
               <div className="mb-3 flex items-center justify-between rounded-2xl bg-amber-800 px-4 py-3 text-white">
-                <span className="text-sm font-medium">{formatWeekRange(weekKey)}</span>
+                <span className="text-sm font-medium">{calendar.formatWeekRange(weekKey)}</span>
                 <span className="text-right">
                   <span className="text-lg font-semibold tabular-nums">{formatUSD(weekTotal)}</span>
                   <span className="block text-xs text-amber-100 tabular-nums">
@@ -70,7 +68,7 @@ export default async function PosHistoryPage() {
                 return (
                   <div key={dk} className="mb-4">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-stone-400 text-xs uppercase tracking-wide">{formatLongDate(dk)}</p>
+                      <p className="text-stone-400 text-xs uppercase tracking-wide">{calendar.formatLongDate(dk)}</p>
                       <p className="text-xs text-stone-500 tabular-nums">
                         {rows.length} {rows.length === 1 ? 'sale' : 'sales'} · {formatUSD(dTotal)}
                         {dTips > 0 && ` · tips ${formatUSD(dTips)}`}
@@ -94,6 +92,7 @@ export default async function PosHistoryPage() {
  *  open-tab split payment is not a finished bill, so it renders plainly; a walk-in keeps
  *  an inline date editor. */
 function Row({ sale, tabOpen }: { sale: PosSaleRow; tabOpen: boolean }) {
+  const timeOf = getAcornPos().calendar.formatSaleTime
   const inner = (
     <>
       <span className="w-11 shrink-0 text-xs text-stone-400 tabular-nums">{timeOf(sale.occurredAt)}</span>

@@ -1,6 +1,6 @@
 'use client'
 
-export { AcornPosProviders } from './providers'
+export { AcornPosProviders, useAcornPos, type AcornPosClient } from './providers'
 export { useOutbox, type OutboxState } from './providers/OutboxProvider'
 export { useTabSync, type TabSyncState } from './providers/TabSyncProvider'
 export { default as PosHome, type TodayTotal } from './pos/PosHome'

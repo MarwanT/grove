@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Minus, Plus, Trash2, Check, TriangleAlert } from 'lucide-react'
 import { formatUSD } from '../../core/money'
-import { formatSaleDate, todayInBeirut, middayUtcIso } from '../../core/calendar'
 import { enqueueSale, listByStatus, retryFailedOne, discardFailed } from '../../core/offline'
 import { drain, pokeOutbox, onOutboxChange } from '../../core/offline'
 import type { OutboxRow } from '../../core/offline'
 import { useOutbox } from '../providers/OutboxProvider'
+import { useAcornPos } from '../providers'
 import { oversellHits } from '../../core/flows'
 import MenuPicker from './MenuPicker'
 import SyncPill from './SyncPill'
@@ -28,6 +28,7 @@ const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:o
 
 export default function PosClient({ products, sections }: { products: PosProduct[]; sections: SectionRef[] }) {
   const { online, queued, failed } = useOutbox()
+  const { calendar, currencies } = useAcornPos()
 
   const [cart, setCart]         = useState<CartLine[]>([])
   const [currency, setCurrency] = useState<'usd' | 'lbp'>('usd')
@@ -35,7 +36,7 @@ export default function PosClient({ products, sections }: { products: PosProduct
   const [discount, setDiscount] = useState('')
   const [tip, setTip]           = useState('')
   const [note, setNote]         = useState('')
-  const [saleDate, setSaleDate] = useState(todayInBeirut())   // default today; set earlier to register a past sale
+  const [saleDate, setSaleDate] = useState(calendar.today())   // default today; set earlier to register a past sale
   const [dateTouched, setDateTouched] = useState(false)       // only backdate if the baker actually picked a date
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState('')
@@ -114,11 +115,11 @@ export default function PosClient({ products, sections }: { products: PosProduct
     if (oversell.length > 0 && !oversellArmed) { setOversellArmed(true); return }
 
     // Today keeps its real ring-up instant; a past day is stamped at midday (the day is
-    // what /stats + history group on) so it can't spill across the Beirut midnight. An
+    // what /stats + history group on) so it can't spill across the local midnight. An
     // untouched date is always "now" — so an always-on iPad crossing midnight doesn't
     // silently backdate a sale to the mount day.
-    const occurredAt = (!dateTouched || saleDate === todayInBeirut())
-      ? new Date().toISOString() : middayUtcIso(saleDate)
+    const occurredAt = (!dateTouched || saleDate === calendar.today())
+      ? new Date().toISOString() : calendar.middayUtcIso(saleDate)
 
     setSaving(true)
     try {
@@ -147,7 +148,7 @@ export default function PosClient({ products, sections }: { products: PosProduct
     }
     setSaving(false)
     setFlash(`Sale recorded — ${formatUSD(total)}`)
-    setCart([]); setDiscount(''); setTip(''); setNote(''); setSaleDate(todayInBeirut()); setDateTouched(false); setOversellArmed(false)
+    setCart([]); setDiscount(''); setTip(''); setNote(''); setSaleDate(calendar.today()); setDateTouched(false); setOversellArmed(false)
     pokeOutbox() // reflect the queued sale in the pill immediately
     void drain()
   }
@@ -245,13 +246,15 @@ export default function PosClient({ products, sections }: { products: PosProduct
 
         {/* currency + discount */}
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="flex rounded-lg border border-stone-200 overflow-hidden text-sm">
-            <button type="button" onClick={() => setCurrency('usd')} className={`flex-1 py-1.5 ${currency === 'usd' ? 'bg-amber-800 text-white' : 'text-stone-600'}`}>USD</button>
-            <button type="button" onClick={() => setCurrency('lbp')} className={`flex-1 py-1.5 ${currency === 'lbp' ? 'bg-amber-800 text-white' : 'text-stone-600'}`}>LBP</button>
-          </div>
+          {currencies.secondary ? (
+            <div className="flex rounded-lg border border-stone-200 overflow-hidden text-sm">
+              <button type="button" onClick={() => setCurrency('usd')} className={`flex-1 py-1.5 ${currency === 'usd' ? 'bg-amber-800 text-white' : 'text-stone-600'}`}>USD</button>
+              <button type="button" onClick={() => setCurrency('lbp')} className={`flex-1 py-1.5 ${currency === 'lbp' ? 'bg-amber-800 text-white' : 'text-stone-600'}`}>{currencies.secondary.code.toUpperCase()}</button>
+            </div>
+          ) : <div />}
           {currency === 'lbp' ? (
             <label className="block">
-              <input value={rate} onChange={e => setRate(e.target.value)} inputMode="numeric" placeholder="USD→LBP rate" className={`${fieldCls} w-full`} />
+              <input value={rate} onChange={e => setRate(e.target.value)} inputMode="numeric" placeholder={`USD→${currencies.secondary?.code.toUpperCase() ?? 'LBP'} rate`} className={`${fieldCls} w-full`} />
             </label>
           ) : <div />}
           <label className="block">
@@ -265,9 +268,9 @@ export default function PosClient({ products, sections }: { products: PosProduct
           <label className="block">
             <span className="text-stone-500 text-xs">Date</span>
             <input
-              type="date" value={dateTouched ? saleDate : todayInBeirut()} max={todayInBeirut()}
-              onChange={e => { setSaleDate(e.target.value || todayInBeirut()); setDateTouched(true) }}
-              className={`${fieldCls} w-full ${dateTouched && saleDate !== todayInBeirut() ? 'border-amber-400 text-amber-800' : ''}`}
+              type="date" value={dateTouched ? saleDate : calendar.today()} max={calendar.today()}
+              onChange={e => { setSaleDate(e.target.value || calendar.today()); setDateTouched(true) }}
+              className={`${fieldCls} w-full ${dateTouched && saleDate !== calendar.today() ? 'border-amber-400 text-amber-800' : ''}`}
             />
           </label>
           <label className="block">
@@ -275,8 +278,8 @@ export default function PosClient({ products, sections }: { products: PosProduct
             <input value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. customer — optional" className={`${fieldCls} w-full`} />
           </label>
         </div>
-        {dateTouched && saleDate !== todayInBeirut() && (
-          <p className="mt-2 text-xs text-amber-700">Backdating this sale to {formatSaleDate(middayUtcIso(saleDate))}.</p>
+        {dateTouched && saleDate !== calendar.today() && (
+          <p className="mt-2 text-xs text-amber-700">Backdating this sale to {calendar.formatSaleDate(calendar.middayUtcIso(saleDate))}.</p>
         )}
 
         {/* reserved-stock warning (non-blocking) */}

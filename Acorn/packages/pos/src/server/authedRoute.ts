@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isTransientAuthError } from '../core/auth/transientAuth'
 import { z, type ZodType } from 'zod'
 import { createServerSupabaseClient, createAdminClient } from './supabase'
+import { getAcornPos } from './config'
 import { fetchUserRole, roleSatisfies, roleOf, type AppRole, type RoleLookup } from '../core/auth/roles'
 
 type SupabaseClient = Awaited<ReturnType<typeof createServerSupabaseClient>>
@@ -81,7 +82,7 @@ export function authedRoute<TBody = undefined>(
 
     // Resolved at most once per request, and only if something asks.
     let lookupPromise: Promise<RoleLookup> | undefined
-    const lookup = () => (lookupPromise ??= fetchUserRole(supabase, user.id))
+    const lookup = () => (lookupPromise ??= fetchUserRole(supabase, user.id, getAcornPos().auth.rolesSource))
     const role = async () => roleOf(await lookup())
 
     // Gate BEFORE parsing the body: a caller who may not do this at all shouldn't get

@@ -17,7 +17,7 @@ vi.mock('./db', () => ({
   setOnDbBlocked: vi.fn(),
 }))
 vi.mock('./lock', () => ({
-  TAB_SYNC_LOCK: 'mallool-tab-sync',
+  TAB_SYNC_LOCK: 'pos-tab-sync',
   withDrainLock: vi.fn(async (_name: string, fn: () => Promise<void>) => fn()),
 }))
 

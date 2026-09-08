@@ -36,16 +36,18 @@ export type RoleLookup =
   | { status: 'resolved'; role: AppRole | null }
   | { status: 'unavailable'; reason: string }
 
+import { DEFAULT_ROLES_SOURCE, type RolesSource } from '../config'
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SB = any
 
-export async function fetchUserRole(sb: SB, userId: string): Promise<RoleLookup> {
-  const { data, error } = await sb.from('profiles').select('role').eq('id', userId).maybeSingle()
+export async function fetchUserRole(sb: SB, userId: string, source: RolesSource = DEFAULT_ROLES_SOURCE): Promise<RoleLookup> {
+  const { data, error } = await sb.from(source.table).select(source.roleColumn).eq(source.idColumn, userId).maybeSingle()
   if (error) {
     console.error('[roles] role lookup failed:', error.message)
     return { status: 'unavailable', reason: error.message }
   }
-  return { status: 'resolved', role: (data?.role as AppRole | undefined) ?? null }
+  return { status: 'resolved', role: ((data as Record<string, unknown> | null)?.[source.roleColumn] as AppRole | undefined) ?? null }
 }
 
 /** The role if it resolved, else null — for callers that only need "can they?". */

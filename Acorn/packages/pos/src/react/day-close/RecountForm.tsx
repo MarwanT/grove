@@ -4,10 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RotateCcw } from 'lucide-react'
 import { api } from '../../core/client'
-import { formatUSD } from '../../core/money'
+import { formatUSD, formatLbp } from '../../core/money'
+import { useAcornPos } from '../providers'
 import { computeVariance, needsRate, requiresNote, type CashAmounts } from '../../core/ledger'
-
-const fmtLbp = (n: number) => `${Math.round(n).toLocaleString('en-US')} LL`
 
 const inputClass =
   'w-full rounded-xl border border-stone-200 px-3 py-2 text-base bg-white ' +
@@ -32,6 +31,8 @@ export default function RecountForm({
   currentLbp: number
 }) {
   const router = useRouter()
+  const { currencies: { secondary } } = useAcornPos()
+  const fmtLbp = (n: number) => formatLbp(n, secondary?.label)
   const [open, setOpen] = useState(false)
   const [usd, setUsd] = useState(String(currentUsd))
   const [lbp, setLbp] = useState(String(currentLbp))
@@ -87,19 +88,19 @@ export default function RecountForm({
         ledger, so this also fixes a close that went stale.
       </p>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={secondary ? 'grid grid-cols-2 gap-2' : 'grid gap-2'}>
         <label className="block">
           <span className="text-xs text-stone-500">Counted USD</span>
           <input type="number" inputMode="decimal" step="0.01" min="0"
             value={usd} onChange={e => setUsd(e.target.value)} className={inputClass} />
           <span className="text-xs text-stone-400">Expected {formatUSD(expected.usd)}</span>
         </label>
-        <label className="block">
-          <span className="text-xs text-stone-500">Counted LBP</span>
+        {secondary && <label className="block">
+          <span className="text-xs text-stone-500">Counted {secondary.code.toUpperCase()}</span>
           <input type="number" inputMode="numeric" step="1000" min="0"
             value={lbp} onChange={e => setLbp(e.target.value)} className={inputClass} />
           <span className="text-xs text-stone-400">Expected {fmtLbp(expected.lbp)}</span>
-        </label>
+        </label>}
       </div>
 
       {rateRequired && (
@@ -116,7 +117,7 @@ export default function RecountForm({
           ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}>
         {variance.usd === 0 && variance.lbp === 0
           ? 'Balanced'
-          : `Difference ${formatUSD(variance.usd)} · ${fmtLbp(variance.lbp)}`}
+          : `Difference ${formatUSD(variance.usd)}${secondary ? ` · ${fmtLbp(variance.lbp)}` : ''}`}
       </p>
 
       <label className="block">

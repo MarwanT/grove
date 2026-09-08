@@ -20,6 +20,6 @@ export function formatUSDFine(amount: number | null | undefined, minDecimals = 3
 }
 
 /** LBP is whole notes: no decimals, thousands grouped, "LL" suffix. */
-export function formatLbp(n: number): string {
-  return `${Math.round(n).toLocaleString('en-US')} LL`
+export function formatLbp(n: number, label = 'LL'): string {
+  return `${Math.round(n).toLocaleString('en-US')} ${label}`
 }

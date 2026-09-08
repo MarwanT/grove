@@ -1,5 +1,7 @@
 'use client'
 
+import { useAcornPos } from '../providers'
+
 const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700'
 
 /**
@@ -22,15 +24,19 @@ export default function PaymentFields({ currency, setCurrency, rate, setRate, di
   dense?: boolean
 }) {
   const toggle = dense ? 'px-2.5 py-1' : 'px-3 py-1.5'
+  const { currencies: { secondary } } = useAcornPos()
+  const code = secondary?.code.toUpperCase() ?? 'LBP'
   return (
     <>
-      <div className="flex rounded-lg border border-stone-200 overflow-hidden text-sm">
-        <button onClick={() => setCurrency('usd')} disabled={disabled} className={`${toggle} ${currency === 'usd' ? 'bg-amber-800 text-white' : 'bg-white text-stone-600'}`}>USD</button>
-        <button onClick={() => setCurrency('lbp')} disabled={disabled} className={`${toggle} ${currency === 'lbp' ? 'bg-amber-800 text-white' : 'bg-white text-stone-600'}`}>LBP</button>
-      </div>
+      {secondary && (
+        <div className="flex rounded-lg border border-stone-200 overflow-hidden text-sm">
+          <button onClick={() => setCurrency('usd')} disabled={disabled} className={`${toggle} ${currency === 'usd' ? 'bg-amber-800 text-white' : 'bg-white text-stone-600'}`}>USD</button>
+          <button onClick={() => setCurrency('lbp')} disabled={disabled} className={`${toggle} ${currency === 'lbp' ? 'bg-amber-800 text-white' : 'bg-white text-stone-600'}`}>{code}</button>
+        </div>
+      )}
       {currency === 'lbp' && (
         <input value={rate} onChange={e => setRate(e.target.value)} disabled={disabled} inputMode="decimal"
-          placeholder={dense ? 'rate' : 'USD→LBP rate'} className={`${fieldCls} ${dense ? 'w-20' : 'flex-1'}`} />
+          placeholder={dense ? 'rate' : `USD→${code} rate`} className={`${fieldCls} ${dense ? 'w-20' : 'flex-1'}`} />
       )}
       <input value={discount} onChange={e => setDiscount(e.target.value)} disabled={disabled} inputMode="decimal"
         placeholder={dense ? 'Disc $' : 'Discount $'} className={`${fieldCls} ${dense ? 'w-16' : 'w-24'}`} />

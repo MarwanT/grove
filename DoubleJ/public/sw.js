@@ -1,4 +1,5 @@
-// Mallool PWA service worker. Root scope (served from /sw.js). Runtime-caching
+// Acorn POS service worker — rendered into a host's public/sw.js by `acorn-pos sync`.
+// Root scope (served from /sw.js). Runtime-caching
 // only: it caches by ACTUAL request URL and never enumerates Turbopack's
 // content-hashed chunk names — a changed chunk is simply a new URL, so cached
 // copies never go stale. The app shell is warmed by visiting a page once while
@@ -7,7 +8,7 @@
 // Online behaviour is unchanged: navigations are network-first (fresh when
 // reachable, cached only as a fallback). Cross-origin requests (Supabase, fonts)
 // and /api/* are never intercepted, so the sale outbox always sees real network
-// truth. Bump CACHE (mallool-v1 → v2 …) to force a clean slate.
+// truth. Bump the CACHE version suffix to force a clean slate.
 
 // v3: offline navigate fallback pointed at /pos/tables. That has since become a
 // redirect('/pos') — and networkFirst deliberately refuses to cache a redirect, so the
@@ -25,7 +26,7 @@ const DEV = new URL(self.location.href).searchParams.get('dev') === '1'
 // shell, full of churning Turbopack chunk URLs, survive a switch to `next start` on the
 // same origin and 404 against the prod build: the ChunkLoadError this whole flag exists to
 // stop, arriving by the back door. Different names make the switch evict in both directions.
-const CACHE = DEV ? 'mallool-v4-dev' : 'mallool-v4'
+const CACHE = DEV ? 'doublej-v4-dev' : 'doublej-v4'
 
 // The header comment's claim that "a changed chunk is simply a new URL, so cached
 // copies never go stale" holds in production, where chunk URLs are content-hashed.

@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { api } from '../../core/client'
 import { ChevronLeft, Minus, Plus, Trash2, Pencil, Check } from 'lucide-react'
 import { formatUSD } from '../../core/money'
-import { formatSaleDate, todayInBeirut, middayUtcIso } from '../../core/calendar'
 import { setOnDbBlocked } from '../../core/offline'
 import {
   seedReference, reconcileFromServer, onTabsChange, pokeTabs,
@@ -17,7 +16,8 @@ import {
 import { num, servedOf, isServed, waitingOf } from '../../core/tabs'
 import { serverTabsSchema } from '../../core/tabs'
 import { tabValidity, drainTabs } from '../../core/offline'
-import { nextDbError, type DbError, type ReconcileOutcome } from '../../core/flows'
+import { nextDbError, windowLockMessage, type DbError, type ReconcileOutcome } from '../../core/flows'
+import { useAcornPos } from '../providers'
 import { usePayment } from './usePayment'
 import PaymentFields from './PaymentFields'
 import { subtotalOf, lineTotalOf, isPayable } from '../../core/tabs'
@@ -44,6 +44,7 @@ export default function TablesBoard({ products, sections, todayTotal, onQuickSal
   todayTotal?: { revenue: number; count: number }
   onQuickSale?: () => void
 }) {
+  const { brand } = useAcornPos()
   const [tabs, setTabs]         = useState<LocalTab[]>([])
   // Closed tabs whose sync FAILED. Invisible everywhere else — the open list excludes them
   // and their pane is a read-only bill — yet they are exactly the bills that need a human:
@@ -93,7 +94,7 @@ export default function TablesBoard({ products, sections, todayTotal, onQuickSal
       // service of edits would pile up dirty in IndexedDB" — describing a failure that
       // cannot happen, which is worse than no comment.
       setOnDbBlocked(() =>
-        setDbError({ message: 'Another Mallool window is open. Close it, then reload this one.', source: 'read' }))
+        setDbError({ message: windowLockMessage(brand.name), source: 'read' }))
       try {
         // Seed and reconcile, overlapped — the seed is IndexedDB, the reconcile is network.
         //
@@ -173,7 +174,7 @@ export default function TablesBoard({ products, sections, todayTotal, onQuickSal
     // pins this tree's setState closure alive and points a later blocked upgrade at a
     // component that is no longer rendering the message.
     return () => { alive = false; clearTimeout(timeout); ac.abort(); setOnDbBlocked(null) }
-  }, [products, sections])
+  }, [products, sections, brand.name])
 
   // Read from IndexedDB via the subscription (setState only in the callback). Re-subscribes
   // when the selection changes so refresh reads the right tab; pokeTabs() primes each read.
@@ -362,7 +363,8 @@ function TabPane({ tab, products, sections, onDone, openTabs, online }: {
   const router = useRouter()
   const [checkout, setCheckout] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [saleDate, setSaleDate] = useState(todayInBeirut())   // default today; set earlier to backdate the sale
+  const { calendar } = useAcornPos()
+  const [saleDate, setSaleDate] = useState(calendar.today())   // default today; set earlier to backdate the sale
   const [dateTouched, setDateTouched] = useState(false)       // only backdate if the baker actually picked a date
   const [error, setError]       = useState('')
   const [editingName, setEditingName] = useState(false)
@@ -512,7 +514,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online }: {
     const tipUsd      = Math.max(Number(tip) || 0, 0)
     // Today (or an untouched date) → leave occurredAt unset (server stamps now() on sync); only
     // an explicitly-picked past day → midday. Guards against a pane left open across midnight.
-    const occurredAt = (!dateTouched || saleDate === todayInBeirut()) ? undefined : middayUtcIso(saleDate)
+    const occurredAt = (!dateTouched || saleDate === calendar.today()) ? undefined : calendar.middayUtcIso(saleDate)
     // A tab that cannot sync must not be allowed to CLOSE — checkoutLocal makes the bill
     // read-only, so anything the drain would refuse afterwards wedges a sale that can never
     // post. The check IS the sync schema, dry-run on the exact tab this checkout would
@@ -787,12 +789,12 @@ function TabPane({ tab, products, sections, onDone, openTabs, online }: {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-stone-500 text-sm">Date</span>
             <input
-              type="date" value={dateTouched ? saleDate : todayInBeirut()} max={todayInBeirut()}
-              onChange={e => { setSaleDate(e.target.value || todayInBeirut()); setDateTouched(true) }}
-              className={`${fieldCls} ${dateTouched && saleDate !== todayInBeirut() ? 'border-amber-400 text-amber-800' : ''}`}
+              type="date" value={dateTouched ? saleDate : calendar.today()} max={calendar.today()}
+              onChange={e => { setSaleDate(e.target.value || calendar.today()); setDateTouched(true) }}
+              className={`${fieldCls} ${dateTouched && saleDate !== calendar.today() ? 'border-amber-400 text-amber-800' : ''}`}
             />
-            {dateTouched && saleDate !== todayInBeirut() && (
-              <span className="text-xs text-amber-700">Backdating to {formatSaleDate(middayUtcIso(saleDate))}</span>
+            {dateTouched && saleDate !== calendar.today() && (
+              <span className="text-xs text-amber-700">Backdating to {calendar.formatSaleDate(calendar.middayUtcIso(saleDate))}</span>
             )}
           </div>
           <div className="flex items-center justify-between">

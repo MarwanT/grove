@@ -1,7 +1,6 @@
-import { createAdminClient } from '../server'
+import { createAdminClient, getAcornPos } from '../server'
 import { listPosSales, getDayClose } from '../core/ledger'
 import { listMenuSections } from '../core/menu'
-import { beirutDayStartIso, todayInBeirut } from '../core/calendar'
 import { PosHome } from '../react'
 import type { PosProduct } from '../react'
 import type { RefSection } from '../core/offline'
@@ -16,6 +15,7 @@ import type { RefSection } from '../core/offline'
  */
 export default async function PosPage() {
   const supabase = createAdminClient()
+  const { calendar } = getAcornPos()
   // Open tabs are deliberately NOT read here. The board reconciles from GET /api/tabs on
   // mount instead, because anything rendered into this payload is replayed from Next's
   // router cache on back-navigation — a stale list is worse than one extra round trip.
@@ -28,12 +28,12 @@ export default async function PosPage() {
     Promise.resolve(new Map<string, number>()),
     Promise.resolve(new Map<string, number>()),
     // Today's POS total for the banner. Resilient: never break the POS if this read fails.
-    listPosSales(supabase, beirutDayStartIso()).catch(() => []),
+    listPosSales(supabase, calendar.dayStartIso()).catch(() => []),
     // Has the drawer already been counted for today? A sale after that invalidates the
     // count, so the POS says so up front rather than letting it become a surprise on
     // the day-close screen — which nobody revisits after closing. Resilient: a failed
     // read must never break the POS.
-    getDayClose(supabase, todayInBeirut()).catch(() => null),
+    getDayClose(supabase, calendar.today()).catch(() => null),
   ])
 
   const products: PosProduct[] = ((productsRes.data ?? []) as any[]).map(p => ({

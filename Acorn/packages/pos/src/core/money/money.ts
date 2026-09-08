@@ -1,4 +1,4 @@
-import type { ReceiptCurrency } from '../types/index'
+import type { Currency } from '../config'
 
 /**
  * Normalize an amount to USD-canonical. In LBP mode the amount is divided by the
@@ -6,7 +6,7 @@ import type { ReceiptCurrency } from '../types/index'
  * service uses (`lib/services/receipts.ts`); extracted here so POS sales (slice 3)
  * reuse it rather than reinventing currency handling.
  */
-export function toUsd(amount: number, currency: ReceiptCurrency, rate: number | null): number {
+export function toUsd(amount: number, currency: Currency, rate: number | null): number {
   return currency === 'lbp' ? amount / (rate as number) : amount
 }
 

@@ -48,3 +48,7 @@ export function nextDbError(
       return prev?.source === 'read' ? null : prev
   }
 }
+
+/** The blocked-upgrade banner: another window of this app holds the database open. */
+export const windowLockMessage = (brandName: string) =>
+  `Another ${brandName} window is open. Close it, then reload this one.`

@@ -1,11 +1,13 @@
-// IndexedDB (via `idb`) for the offline POS. Database `mallool-pos`:
+// IndexedDB (via `idb`) for the offline POS. Database named by the host (`brand.idbName`):
 //   outbox     — append-only sale queue (quick-sale offline).
 //   tabs       — local-first table tabs (source of truth while offline).
 //   reference  — cached menu (products + sections) so an offline-opened tab has a menu.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { OutboxRow, LocalTab, ReferenceBlob } from './types'
+import { getClientConfig } from '../config'
 
-const DB_NAME = 'mallool-pos'
+/** Read at open time, never at module load: the provider sets the config during its render. */
+const dbName = () => getClientConfig().brand.idbName
 // v3 bought nothing: IndexedDB records are schemaless, so `deliveredQty` needed no store or
 // index change, and the v3 upgrade branch is empty. The bump is what makes a blocked upgrade
 // possible at all, and therefore the sole reason setOnDbBlocked/blockedSeen and the banner
@@ -78,7 +80,7 @@ export function setOnDbBlocked(fn: (() => void) | null) {
  */
 export function getDB(): Promise<IDBPDatabase<PosDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<PosDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<PosDB>(dbName(), DB_VERSION, {
       // Version-guarded so a v1 device (with data) doesn't re-create `outbox`.
       // A fresh install runs every block (oldVersion === 0).
       upgrade(db, oldVersion) {

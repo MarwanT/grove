@@ -14,8 +14,8 @@ export default function AuthShell({
     <div className="min-h-screen flex items-center justify-center px-6 bg-stone-50">
       <div className="w-full max-w-sm">
         <div className="text-center mb-10">
-          <div className="text-5xl mb-3">🍞</div>
-          <h1 className="text-2xl font-semibold text-stone-800">Mallool</h1>
+          <div className="text-5xl mb-3"></div>
+          <h1 className="text-2xl font-semibold text-stone-800">DoubleJ</h1>
           <p className="text-stone-500 text-sm mt-1">{subtitle}</p>
         </div>
         {children}

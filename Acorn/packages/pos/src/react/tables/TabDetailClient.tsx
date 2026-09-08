@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePayment } from './usePayment'
+import { useAcornPos } from '../providers'
 import { getDB } from '../../core/offline'
 import PaymentFields from './PaymentFields'
 import { buildCheckoutInput } from '../../core/flows'
@@ -9,7 +10,6 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Minus, Plus, Trash2, Pencil } from 'lucide-react'
 import { formatUSD } from '../../core/money'
-import { formatSaleDate, formatSaleTime, todayInBeirut, middayUtcIso } from '../../core/calendar'
 import { api } from '../../core/client'
 import { attemptGate } from '../../core/client'
 import { servedOf, isServed, waitingOf, num } from '../../core/tabs'
@@ -51,9 +51,10 @@ export default function TabDetailClient({
 }) {
   const router = useRouter()
   const [error, setError]   = useState('')
+  const { calendar } = useAcornPos()
   const [checkout, setCheckout] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [saleDate, setSaleDate] = useState(todayInBeirut())   // default today; set earlier to backdate the sale
+  const [saleDate, setSaleDate] = useState(calendar.today())   // default today; set earlier to backdate the sale
   const [dateTouched, setDateTouched] = useState(false)       // only backdate if the baker actually picked a date
   const [splitMode, setSplitMode] = useState(false)
   // ALL payment state and rules live in the shared hook — fields, selection, the in-flight
@@ -110,7 +111,7 @@ export default function TabDetailClient({
     if (busy) return
     // Today (or an untouched date) → leave occurredAt unset (server stamps now()); only an
     // explicitly-picked past day → midday, so a pane left open across midnight can't backdate.
-    const occurredAt = (!dateTouched || saleDate === todayInBeirut()) ? undefined : middayUtcIso(saleDate)
+    const occurredAt = (!dateTouched || saleDate === calendar.today()) ? undefined : calendar.middayUtcIso(saleDate)
     // Validation IS the checkout schema, dry-run on the body the POST would carry — the
     // rate requirement, the money ceilings, any future bound, phrased for the keyboard.
     const v = buildCheckoutInput({ currency, rate, discount, tip, occurredAt })
@@ -255,12 +256,12 @@ export default function TabDetailClient({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-stone-500 text-sm">Date</span>
             <input
-              type="date" value={dateTouched ? saleDate : todayInBeirut()} max={todayInBeirut()}
-              onChange={e => { setSaleDate(e.target.value || todayInBeirut()); setDateTouched(true) }}
-              className={`${fieldCls} ${dateTouched && saleDate !== todayInBeirut() ? 'border-amber-400 text-amber-800' : ''}`}
+              type="date" value={dateTouched ? saleDate : calendar.today()} max={calendar.today()}
+              onChange={e => { setSaleDate(e.target.value || calendar.today()); setDateTouched(true) }}
+              className={`${fieldCls} ${dateTouched && saleDate !== calendar.today() ? 'border-amber-400 text-amber-800' : ''}`}
             />
-            {dateTouched && saleDate !== todayInBeirut() && (
-              <span className="text-xs text-amber-700">Backdating to {formatSaleDate(middayUtcIso(saleDate))}</span>
+            {dateTouched && saleDate !== calendar.today() && (
+              <span className="text-xs text-amber-700">Backdating to {calendar.formatSaleDate(calendar.middayUtcIso(saleDate))}</span>
             )}
           </div>
           <div className="flex items-center justify-between">
@@ -361,6 +362,7 @@ export default function TabDetailClient({
 }
 
 function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; subtotal: number; sale: TabSale; versions: TabVersion[]; payments: TabVersion[] }) {
+  const { calendar } = useAcornPos()
   const discount = sale?.discount_usd ?? 0
   const tip      = sale?.tip_usd ?? 0
   const total    = sale?.total_usd ?? Math.max(subtotal - discount, 0)
@@ -388,7 +390,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
             {payments.map((p, i) => (
               <li key={p.id} className="text-sm border-b border-stone-50 pb-3 last:border-0 last:pb-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-stone-500 text-xs">Part {i + 1} · {formatSaleTime(p.occurredAt)}</span>
+                  <span className="text-stone-500 text-xs">Part {i + 1} · {calendar.formatSaleTime(p.occurredAt)}</span>
                   <span className="tabular-nums font-medium text-stone-800">{formatUSD(p.total + p.tip)}</span>
                 </div>
                 <p className="text-stone-600 truncate">{p.items.map(it => `${it.qty}× ${it.name}`).join(', ') || 'No items'}</p>
@@ -435,7 +437,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
           last split while the total sums all parts. */}
       {!showParts && tab.saleId && sale && (
         <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <span className="text-stone-500">Date: <span className="text-stone-700">{formatSaleDate(sale.occurred_at)} · {formatSaleTime(sale.occurred_at)}</span></span>
+          <span className="text-stone-500">Date: <span className="text-stone-700">{calendar.formatSaleDate(sale.occurred_at)} · {calendar.formatSaleTime(sale.occurred_at)}</span></span>
           <SaleDateEditor saleId={tab.saleId} occurredAt={sale.occurred_at} label="Edit" />
         </div>
       )}

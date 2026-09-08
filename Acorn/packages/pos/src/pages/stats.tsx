@@ -1,7 +1,6 @@
 import Link from 'next/link'
-import { createAdminClient } from '../server'
+import { createAdminClient, getAcornPos } from '../server'
 import { formatUSD } from '../core/money'
-import { todayInBeirut, beirutDayStartIso } from '../core/calendar'
 import { salesRevenueAndCogs, topProductsByRevenue } from '../core/ledger'
 import { requireOwner } from '../server'
 
@@ -16,6 +15,7 @@ const VALID: Set<Period> = new Set(['7d', '30d', 'month', 'all'])
 
 /** The [from, to) ISO range for the requested period. `to` is now. */
 function periodRange(period: Period): { from: string; to: string; label: string } {
+  const { calendar } = getAcornPos()
   const now = new Date()
   const to = now.toISOString()
   let from: Date
@@ -24,10 +24,10 @@ function periodRange(period: Period): { from: string; to: string; label: string 
     from = new Date(now); from.setDate(from.getDate() - 7)
     label = 'Last 7 days'
   } else if (period === 'month') {
-    // Beirut's calendar month, anchored to the true Beirut day-start (DST-aware) so
+    // The host's calendar month, anchored to the true local day-start (DST-aware) so
     // the window doesn't start hours late (or invert) on the 1st.
-    const [yyyy, mm] = todayInBeirut().split('-')
-    from = new Date(beirutDayStartIso(`${yyyy}-${mm}-01`))
+    const [yyyy, mm] = calendar.today().split('-')
+    from = new Date(calendar.dayStartIso(`${yyyy}-${mm}-01`))
     label = new Date(`${yyyy}-${mm}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
   } else if (period === 'all') {
     from = new Date('2000-01-01')

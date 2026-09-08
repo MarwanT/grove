@@ -3,10 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Check } from 'lucide-react'
-import { formatUSD } from '../../core/money'
+import { formatUSD, formatLbp } from '../../core/money'
+import { useAcornPos } from '../providers'
 import { computeVariance, needsRate, requiresNote, type CashAmounts } from '../../core/ledger'
-
-const fmtLbp = (n: number) => `${Math.round(n).toLocaleString('en-US')} LL`
 
 const inputClass =
   'w-full rounded-xl border border-stone-200 px-4 py-3 text-base bg-white ' +
@@ -22,6 +21,8 @@ export default function DayCloseForm({
   openTabCount: number
 }) {
   const router = useRouter()
+  const { currencies: { secondary } } = useAcornPos()
+  const fmtLbp = (n: number) => formatLbp(n, secondary?.label)
   const [countedUsd, setCountedUsd] = useState('')
   const [countedLbp, setCountedLbp] = useState('')
   const [rate, setRate] = useState('')
@@ -93,7 +94,7 @@ export default function DayCloseForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="grid grid-cols-2 gap-3">
+      <div className={secondary ? 'grid grid-cols-2 gap-3' : 'grid gap-3'}>
         <div>
           <label htmlFor="usd" className="block text-sm font-medium text-stone-700 mb-1">
             Counted USD
@@ -105,9 +106,9 @@ export default function DayCloseForm({
           />
           <p className="text-xs text-stone-400 mt-1">Expected {formatUSD(expected.usd)}</p>
         </div>
-        <div>
+        {secondary && <div>
           <label htmlFor="lbp" className="block text-sm font-medium text-stone-700 mb-1">
-            Counted LBP
+            Counted {secondary.code.toUpperCase()}
           </label>
           <input
             id="lbp" type="number" inputMode="numeric" step="1000" min="0"
@@ -115,7 +116,7 @@ export default function DayCloseForm({
             className={inputClass} placeholder="0"
           />
           <p className="text-xs text-stone-400 mt-1">Expected {fmtLbp(expected.lbp)}</p>
-        </div>
+        </div>}
       </div>
 
       {rateRequired && (
@@ -134,7 +135,7 @@ export default function DayCloseForm({
         </div>
       )}
 
-      <VariancePanel variance={variance} />
+      <VariancePanel variance={variance} fmtLbp={fmtLbp} showLbp={secondary != null} />
 
       <div>
         <label htmlFor="note" className="block text-sm font-medium text-stone-700 mb-1">
@@ -160,7 +161,7 @@ export default function DayCloseForm({
 }
 
 /** Per-currency, because that is how the reconciliation actually works. */
-function VariancePanel({ variance }: { variance: ReturnType<typeof computeVariance> }) {
+function VariancePanel({ variance, fmtLbp, showLbp }: { variance: ReturnType<typeof computeVariance>; fmtLbp: (n: number) => string; showLbp: boolean }) {
   const balanced = variance.usd === 0 && variance.lbp === 0
   const sign = (n: number) => (n > 0 ? '+' : '')
 
@@ -180,7 +181,7 @@ function VariancePanel({ variance }: { variance: ReturnType<typeof computeVarian
           <p className="font-medium mb-1">Difference</p>
           <div className="flex gap-4">
             <span>{sign(variance.usd)}{formatUSD(variance.usd)}</span>
-            <span>{sign(variance.lbp)}{fmtLbp(variance.lbp)}</span>
+            {showLbp && <span>{sign(variance.lbp)}{fmtLbp(variance.lbp)}</span>}
           </div>
           {variance.totalUsd !== 0 && (
             <p className="text-xs mt-1 opacity-75">

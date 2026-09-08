@@ -21,7 +21,7 @@ export const currentRoleLookup = cache(async (): Promise<RoleLookup> => {
   const { data: { user } } = await auth.auth.getUser()
   // No user is a real answer (signed out / offline), not a failed lookup.
   if (!user) return { status: 'resolved', role: null }
-  return fetchUserRole(createAdminClient(), user.id)
+  return fetchUserRole(createAdminClient(), user.id, getAcornPos().auth.rolesSource)
 })
 
 /** The plain role, treating an unavailable lookup as "no role". Use for display. */

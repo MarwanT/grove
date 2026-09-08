@@ -36,7 +36,7 @@ const IN_HANDLER_GATED: Record<string, string[]> = {
   // Sign-off is owner-only; a re-count is owner-any-day / cashier-today-only.
   'day-closes/by-id': [
     "actor !== 'owner'",
-    'todayInBeirut()',
+    'calendar.today()',
     'Only an owner can review',
     'Only an owner can re-count a previous day',
   ],

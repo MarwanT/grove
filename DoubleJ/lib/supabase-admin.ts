@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { Database } from './types'
+import type { Database } from '@acorn/pos/core/types'
 
 /**
  * Service-role Supabase client. Unused until RBAC step 4 — see docs/rbac-2026-08-10.md.

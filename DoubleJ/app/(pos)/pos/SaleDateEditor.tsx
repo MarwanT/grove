@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { api } from '@/lib/api/client'
+import { api } from '@acorn/pos/core/client'
 import { cn, middayUtcIso, beirutDayOf, todayInBeirut } from '@/lib/utils'
 
 const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700'

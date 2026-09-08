@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { reopenTab } from '@/lib/domain/tabs/service'
+import { reopenTab } from '@acorn/pos/core/tabs'
 
 /** POST /api/tabs/[id]/reopen — supersede the tab's live sale (reverse revenue + produced
  *  inventory) and return the tab to editable, so it can be corrected and re-checked-out.

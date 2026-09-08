@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { recordSaleSchema } from '@/lib/domain/ledger/schema'
-import { recordSale } from '@/lib/domain/ledger/service'
+import { recordSaleSchema } from '@acorn/pos/core/ledger'
+import { recordSale } from '@acorn/pos/core/ledger'
 
 /**
  * POST /api/sales — record a POS sale: draw the finished-goods pool down (produced

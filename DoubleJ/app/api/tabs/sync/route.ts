@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { syncTabSchema } from '@/lib/domain/tabs/schema'
-import { checkoutTab, TabServiceError } from '@/lib/domain/tabs/service'
+import { syncTabSchema } from '@acorn/pos/core/tabs'
+import { checkoutTab, TabServiceError } from '@acorn/pos/core/tabs'
 
 /**
  * POST /api/tabs/sync — replay one offline-edited tab. (1) Mirror its state via the

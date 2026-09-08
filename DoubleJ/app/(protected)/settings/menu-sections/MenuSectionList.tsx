@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Archive, ArchiveRestore } from 'lucide-react'
-import { api } from '@/lib/api/client'
+import { api } from '@acorn/pos/core/client'
 
 export type MenuSectionRow = {
   id: string; code: number; name: string; sort_order: number; archived_at: string | null

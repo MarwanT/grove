@@ -2,9 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { initSync, stopSync, onOutboxChange, pokeOutbox } from '@/lib/features/pos/offline/sync'
-import { countByStatus } from '@/lib/features/pos/offline/outbox'
-import { isOnline } from '@/lib/features/pos/offline/net'
+import { initSync, stopSync, onOutboxChange, pokeOutbox } from '@acorn/pos/core/offline'
+import { countByStatus } from '@acorn/pos/core/offline'
+import { isOnline } from '@acorn/pos/core/offline'
 import { useEngineState } from './useEngineState'
 
 export type OutboxState = {

@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
 import { todayInBeirut } from '@/lib/utils'
-import { patchDayCloseSchema } from '@/lib/domain/ledger/schema'
+import { patchDayCloseSchema } from '@acorn/pos/core/ledger'
 import {
   reviewDayClose, amendDayClose, getDayCloseById, LedgerServiceError,
-} from '@/lib/domain/ledger/service'
+} from '@acorn/pos/core/ledger'
 
 /**
  * PATCH /api/day-closes/[id] — owner sign-off, or a re-count.

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { createProductSchema } from '@/lib/domain/products/schema'
-import { createProduct } from '@/lib/domain/products/service'
+import { createProductSchema } from '@acorn/pos/core/products'
+import { createProduct } from '@acorn/pos/core/products'
 
 /**
  * POST /api/products — create a product (auto-coded by sequence) plus, for an

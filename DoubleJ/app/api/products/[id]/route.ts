@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { updateProductSchema } from '@/lib/domain/products/schema'
-import { updateProduct, deleteProduct } from '@/lib/domain/products/service'
+import { updateProductSchema } from '@acorn/pos/core/products'
+import { updateProduct, deleteProduct } from '@acorn/pos/core/products'
 
 /**
  * PATCH /api/products/[id] — partial update. Name / prices / category /

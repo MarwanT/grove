@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import type { Database } from './types'
+import type { Database } from '@acorn/pos/core/types'
 
 type CookieToSet = { name: string; value: string; options: Record<string, unknown> }
 

@@ -5,8 +5,8 @@ import { ChevronLeft, AlertTriangle } from 'lucide-react'
 import TablesBoard from './tables/TablesBoard'
 import PosClient, { type PosProduct } from './PosClient'
 import { usePosBack } from './usePosBack'
-import type { RefSection } from '@/lib/features/pos/offline/types'
-import type { SectionRef } from './menuGroups'
+import type { RefSection } from '@acorn/pos/core/offline'
+import type { SectionRef } from '@acorn/pos/core/flows'
 
 export type TodayTotal = { revenue: number; count: number }
 

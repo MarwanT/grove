@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { openTabSchema } from '@/lib/domain/tabs/schema'
-import { openTab, listOpenTabs } from '@/lib/domain/tabs/service'
+import { openTabSchema } from '@acorn/pos/core/tabs'
+import { openTab, listOpenTabs } from '@acorn/pos/core/tabs'
 
 /**
  * GET /api/tabs — the open tabs, for the board's offline reconcile.

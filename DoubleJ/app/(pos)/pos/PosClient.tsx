@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Minus, Plus, Trash2, Check, TriangleAlert } from 'lucide-react'
 import { formatUSD, formatSaleDate, todayInBeirut, middayUtcIso } from '@/lib/utils'
-import { enqueueSale, listByStatus, retryFailedOne, discardFailed } from '@/lib/features/pos/offline/outbox'
-import { drain, pokeOutbox, onOutboxChange } from '@/lib/features/pos/offline/sync'
-import type { OutboxRow } from '@/lib/features/pos/offline/types'
+import { enqueueSale, listByStatus, retryFailedOne, discardFailed } from '@acorn/pos/core/offline'
+import { drain, pokeOutbox, onOutboxChange } from '@acorn/pos/core/offline'
+import type { OutboxRow } from '@acorn/pos/core/offline'
 import { useOutbox } from '@/components/OutboxProvider'
-import { oversellHits } from './oversell'
+import { oversellHits } from '@acorn/pos/core/flows'
 import MenuPicker from './MenuPicker'
 import SyncPill from './SyncPill'
-import type { SectionRef } from './menuGroups'
-import type { ProductCostClass } from '@/lib/types'
+import type { SectionRef } from '@acorn/pos/core/flows'
+import type { ProductCostClass } from '@acorn/pos/core/types'
 
 export type PosProduct = {
   id: string; name: string

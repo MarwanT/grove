@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { updateMenuSectionSchema } from '@/lib/validators/menuSections'
+import { updateMenuSectionSchema } from '@acorn/pos/core/menu'
 
 export const PATCH = authedRoute(updateMenuSectionSchema, async ({ supabase, params, body }) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

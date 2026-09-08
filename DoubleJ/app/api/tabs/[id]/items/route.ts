@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { addTabItemSchema } from '@/lib/domain/tabs/schema'
-import { addOrIncrementItem } from '@/lib/domain/tabs/service'
+import { addTabItemSchema } from '@acorn/pos/core/tabs'
+import { addOrIncrementItem } from '@acorn/pos/core/tabs'
 
 /** POST /api/tabs/[id]/items — add a product to the tab (or bump its qty). */
 export const POST = authedRoute(addTabItemSchema, async ({ supabase, params, body }) => {

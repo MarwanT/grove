@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authedRoute } from '@/lib/api/handlers'
-import { probePayment } from '@/lib/domain/tabs/service'
+import { probePayment } from '@acorn/pos/core/tabs'
 
 /**
  * GET /api/tabs/[id]/payments/[saleId] — was this payment recorded? Read-only.

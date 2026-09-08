@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { payTabItemsSchema } from '@/lib/domain/tabs/schema'
-import { payTabItems } from '@/lib/domain/tabs/service'
+import { payTabItemsSchema } from '@acorn/pos/core/tabs'
+import { payTabItems } from '@acorn/pos/core/tabs'
 
 /**
  * POST /api/tabs/[id]/pay — split a bill: pay a subset of the tab's items now. Posts one

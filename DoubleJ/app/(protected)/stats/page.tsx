@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { formatUSD, todayInBeirut, beirutDayStartIso } from '@/lib/utils'
-import { salesRevenueAndCogs, topProductsByRevenue } from '@/lib/domain/ledger/service'
+import { salesRevenueAndCogs, topProductsByRevenue } from '@acorn/pos/core/ledger'
 import { requireOwner } from '@/lib/auth/guard'
 
 type Period = '7d' | '30d' | 'month' | 'all'

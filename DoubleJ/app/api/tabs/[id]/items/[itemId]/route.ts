@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authedRoute } from '@/lib/api/handlers'
-import { updateTabItemSchema } from '@/lib/domain/tabs/schema'
-import { updateItem, removeItem } from '@/lib/domain/tabs/service'
+import { updateTabItemSchema } from '@acorn/pos/core/tabs'
+import { updateItem, removeItem } from '@acorn/pos/core/tabs'
 
 /** PATCH /api/tabs/[id]/items/[itemId] — change a line's qty or price. */
 export const PATCH = authedRoute(updateTabItemSchema, async ({ supabase, params, body }) => {

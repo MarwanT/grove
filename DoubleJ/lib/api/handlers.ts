@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isTransientAuthError } from '@/lib/auth/transientAuth'
+import { isTransientAuthError } from '@acorn/pos/core/client'
 import { z, type ZodType } from 'zod'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'

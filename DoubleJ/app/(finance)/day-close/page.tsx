@@ -1,7 +1,7 @@
 import { AlertTriangle, Check } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { todayInBeirut, formatLongDate, formatUSD } from '@/lib/utils'
-import { dayExpected, getDayClose, listDayCloses } from '@/lib/domain/ledger/service'
+import { dayExpected, getDayClose, listDayCloses } from '@acorn/pos/core/ledger'
 import DayCloseForm from './DayCloseForm'
 import RecountForm from './RecountForm'
 import { currentRole } from '@/lib/auth/guard'

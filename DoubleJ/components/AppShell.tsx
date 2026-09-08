@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
-import { isTransientAuthError } from '@/lib/auth/transientAuth'
+import { isTransientAuthError } from '@acorn/pos/core/client'
 import BottomNav from '@/components/BottomNav'
 import { currentRole } from '@/lib/auth/guard'
 

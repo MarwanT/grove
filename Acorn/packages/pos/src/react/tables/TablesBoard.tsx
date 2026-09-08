@@ -39,8 +39,10 @@ const sinceLabel = (iso: string) => {
 }
 
 
-export default function TablesBoard({ products, sections, todayTotal, onQuickSale }: {
+export default function TablesBoard({ products, sections, todayTotal, onQuickSale, businessDate }: {
   products: RefProduct[]; sections: RefSection[]
+  /** The business day a sale rung now belongs to — the default checkout date. */
+  businessDate: string
   todayTotal?: { revenue: number; count: number }
   onQuickSale?: () => void
 }) {
@@ -219,7 +221,7 @@ export default function TablesBoard({ products, sections, todayTotal, onQuickSal
         <ChevronLeft size={16} /> Tables
       </button>
       {dbErrorBanner}
-      <TabPane key={selected.id} tab={selected} products={products} sections={sections} onDone={closeDetail} openTabs={tabs} online={online} />
+      <TabPane key={selected.id} tab={selected} products={products} sections={sections} onDone={closeDetail} openTabs={tabs} online={online} businessDate={businessDate} />
     </div>
   )
 
@@ -356,15 +358,15 @@ function OpenTab({ onOpen }: { onOpen: (label: string) => void }) {
 }
 
 // ── The inline tab pane: open editor → checkout → bill (all local-first) ──────
-function TabPane({ tab, products, sections, onDone, openTabs, online }: {
+function TabPane({ tab, products, sections, onDone, openTabs, online, businessDate }: {
   tab: LocalTab; products: RefProduct[]; sections: RefSection[]; onDone: () => void
-  openTabs: LocalTab[]; online: boolean
+  openTabs: LocalTab[]; online: boolean; businessDate: string
 }) {
   const router = useRouter()
   const [checkout, setCheckout] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const { calendar } = useAcornPos()
-  const [saleDate, setSaleDate] = useState(calendar.today())   // default today; set earlier to backdate the sale
+  const [saleDate, setSaleDate] = useState(businessDate)   // default today; set earlier to backdate the sale
   const [dateTouched, setDateTouched] = useState(false)       // only backdate if the baker actually picked a date
   const [error, setError]       = useState('')
   const [editingName, setEditingName] = useState(false)
@@ -514,7 +516,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online }: {
     const tipUsd      = Math.max(Number(tip) || 0, 0)
     // Today (or an untouched date) → leave occurredAt unset (server stamps now() on sync); only
     // an explicitly-picked past day → midday. Guards against a pane left open across midnight.
-    const occurredAt = (!dateTouched || saleDate === calendar.today()) ? undefined : calendar.middayUtcIso(saleDate)
+    const occurredAt = (!dateTouched || saleDate === businessDate) ? undefined : calendar.middayUtcIso(saleDate)
     // A tab that cannot sync must not be allowed to CLOSE — checkoutLocal makes the bill
     // read-only, so anything the drain would refuse afterwards wedges a sale that can never
     // post. The check IS the sync schema, dry-run on the exact tab this checkout would
@@ -789,11 +791,11 @@ function TabPane({ tab, products, sections, onDone, openTabs, online }: {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-stone-500 text-sm">Date</span>
             <input
-              type="date" value={dateTouched ? saleDate : calendar.today()} max={calendar.today()}
-              onChange={e => { setSaleDate(e.target.value || calendar.today()); setDateTouched(true) }}
-              className={`${fieldCls} ${dateTouched && saleDate !== calendar.today() ? 'border-amber-400 text-amber-800' : ''}`}
+              type="date" value={dateTouched ? saleDate : businessDate} max={calendar.today()}
+              onChange={e => { setSaleDate(e.target.value || businessDate); setDateTouched(true) }}
+              className={`${fieldCls} ${dateTouched && saleDate !== businessDate ? 'border-amber-400 text-amber-800' : ''}`}
             />
-            {dateTouched && saleDate !== calendar.today() && (
+            {dateTouched && saleDate !== businessDate && (
               <span className="text-xs text-amber-700">Backdating to {calendar.formatSaleDate(calendar.middayUtcIso(saleDate))}</span>
             )}
           </div>

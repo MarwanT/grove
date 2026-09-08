@@ -50,3 +50,17 @@ export function requiresNote(v: Variance): boolean {
 
 /** Balanced in both currencies — the only case that closes without a note. */
 export const isBalanced = (v: Variance): boolean => v.usd === 0 && v.lbp === 0
+
+/**
+ * May a cashier re-count this close? Yes within `windowHours` of the close or its last
+ * re-count — the late-customer case, "the count needs redoing before they go home". A
+ * calendar-date rule refused the cashier at 00:40 after closing at 00:30, which is exactly
+ * when a re-count happens under explicit business days. Reaching back further is owner
+ * work; expected is always re-read from the ledger, so a re-count can never hide a shortfall.
+ */
+export function canCashierRecount(
+  close: { closedAt: string; amendedAt: string | null }, now: Date, windowHours = 12,
+): boolean {
+  const last = Math.max(new Date(close.closedAt).getTime(), close.amendedAt ? new Date(close.amendedAt).getTime() : 0)
+  return now.getTime() - last <= windowHours * 3_600_000
+}

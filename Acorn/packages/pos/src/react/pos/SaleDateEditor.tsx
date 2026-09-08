@@ -15,8 +15,8 @@ const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:o
  * what matters for grouping); the original clock time isn't preserved.
  */
 export default function SaleDateEditor({
-  saleId, occurredAt, label = 'Edit date', className = '',
-}: { saleId: string; occurredAt: string; label?: string; className?: string }) {
+  saleId, occurredAt, businessDate, label = 'Edit date', className = '',
+}: { saleId: string; occurredAt: string; businessDate?: string; label?: string; className?: string }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const { calendar } = useAcornPos()
@@ -24,7 +24,7 @@ export default function SaleDateEditor({
   const [busy, setBusy]   = useState(false)
   const [error, setError] = useState('')
 
-  const current = calendar.dayOf(occurredAt)
+  const current = businessDate ?? calendar.dayOf(occurredAt)
 
   async function save() {
     if (busy) return   // guard the Enter-key path

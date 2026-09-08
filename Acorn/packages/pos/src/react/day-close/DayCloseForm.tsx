@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { AlertTriangle, Check } from 'lucide-react'
 import { formatUSD, formatLbp } from '../../core/money'
 import { useAcornPos } from '../providers'
+import { useTabSync } from '../providers/TabSyncProvider'
+import { useOutbox } from '../providers/OutboxProvider'
 import { computeVariance, needsRate, requiresNote, type CashAmounts } from '../../core/ledger'
 
 const inputClass =
@@ -22,6 +24,9 @@ export default function DayCloseForm({
 }) {
   const router = useRouter()
   const { currencies: { secondary } } = useAcornPos()
+  // A tab checked out and drained entirely offline never blocks the close on the server (it
+  // has no server row yet), so the device's own queues are the guard: nothing still syncing.
+  const queued = useTabSync().queued + useOutbox().queued
   const fmtLbp = (n: number) => formatLbp(n, secondary?.label)
   const [countedUsd, setCountedUsd] = useState('')
   const [countedLbp, setCountedLbp] = useState('')
@@ -71,6 +76,20 @@ export default function DayCloseForm({
       return
     }
     router.refresh()
+  }
+
+  if (queued > 0) {
+    return (
+      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
+        <div className="flex items-start gap-2">
+          <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+          <div>
+            <p className="font-medium">{queued} item{queued === 1 ? '' : 's'} still syncing</p>
+            <p className="mt-1">A sale this device has not sent yet is money the count would miss. Wait for the sync pill to clear, then close.</p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   if (openTabCount > 0) {

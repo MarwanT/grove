@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import { authedRoute, getAcornPos } from '../../server'
+import { authedRoute } from '../../server'
 import { patchDayCloseSchema } from '../../core/ledger'
 import {
-  reviewDayClose, amendDayClose, getDayCloseById, LedgerServiceError,
+  reviewDayClose, amendDayClose, getDayCloseById, LedgerServiceError, canCashierRecount,
 } from '../../core/ledger'
 
 /**
@@ -13,8 +13,9 @@ import {
  *
  * Re-count rights are split rather than owner-only, because the two cases are not the
  * same risk. Correcting *tonight's* count is ordinary shop work: the cashier closes,
- * a late customer walks in, and the count needs redoing before they go home. Reaching
- * back into a *previous* day is the thing that wants an owner.
+ * a late customer walks in, and the count needs redoing before they go home — within
+ * twelve hours of the close (`canCashierRecount`), which survives a close after midnight.
+ * Reaching back further is the thing that wants an owner.
  *
  * This does not let a cashier hide a shortfall: `expected` is always recomputed
  * server-side from the ledger, so a re-count can only change what they say they
@@ -47,9 +48,9 @@ export const PATCH = authedRoute(
         if (!existing) {
           return NextResponse.json({ error: 'Day close not found' }, { status: 404 })
         }
-        if (existing.businessDate !== getAcornPos().calendar.today()) {
+        if (!canCashierRecount(existing, new Date())) {
           return NextResponse.json(
-            { error: "Only an owner can re-count a previous day. Ask an owner to correct it." },
+            { error: "Only an owner can re-count a day closed more than 12 hours ago. Ask an owner to correct it." },
             { status: 403 },
           )
         }

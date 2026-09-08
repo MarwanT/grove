@@ -1,7 +1,7 @@
 import { AlertTriangle, Check } from 'lucide-react'
 import { createAdminClient, getAcornPos } from '../server'
 import { formatUSD, formatLbp } from '../core/money'
-import { dayExpected, getDayClose, listDayCloses } from '../core/ledger'
+import { dayExpected, getDayClose, listDayCloses, currentBusinessDate } from '../core/ledger'
 import { DayCloseForm } from '../react'
 import { RecountForm } from '../react'
 import { currentRole } from '../server'
@@ -17,7 +17,8 @@ import { currentRole } from '../server'
 export default async function DayClosePage() {
   const supabase = createAdminClient()
   const { calendar, currencies } = getAcornPos()
-  const today = calendar.today()
+  const today = await currentBusinessDate(supabase)   // the open business day, not the calendar date
+  const calendarToday = calendar.today()
 
   const [expected, existing, recent, openTabs, role] = await Promise.all([
     dayExpected(supabase, today),
@@ -35,6 +36,11 @@ export default async function DayClosePage() {
     <div className="px-5 py-6 pb-28 max-w-lg mx-auto">
       <h1 className="text-2xl font-semibold text-stone-800">Close the day</h1>
       <p className="text-stone-500 text-sm mt-1">{calendar.formatLongDate(today)}</p>
+      {today !== calendarToday && (
+        <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
+          This day is still open — it is now {calendar.formatLongDate(calendarToday)}. Sales keep landing on it until you close it.
+        </p>
+      )}
 
       <div className="mt-6">
         {existing ? (

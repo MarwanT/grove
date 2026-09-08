@@ -44,17 +44,19 @@ export type TabVersion = {
 const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700'
 
 export default function TabDetailClient({
-  tab, products, sections, sale, versions, payments,
+  tab, products, sections, sale, versions, payments, businessDate,
 }: {
   tab: TabDetail; products: MenuPickerProduct[]; sections: SectionRef[]; sale: TabSale
   versions: TabVersion[]; payments: TabVersion[]
+  /** The business day a sale rung now belongs to — the default checkout date. */
+  businessDate: string
 }) {
   const router = useRouter()
   const [error, setError]   = useState('')
   const { calendar } = useAcornPos()
   const [checkout, setCheckout] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [saleDate, setSaleDate] = useState(calendar.today())   // default today; set earlier to backdate the sale
+  const [saleDate, setSaleDate] = useState(businessDate)   // default today; set earlier to backdate the sale
   const [dateTouched, setDateTouched] = useState(false)       // only backdate if the baker actually picked a date
   const [splitMode, setSplitMode] = useState(false)
   // ALL payment state and rules live in the shared hook — fields, selection, the in-flight
@@ -111,7 +113,7 @@ export default function TabDetailClient({
     if (busy) return
     // Today (or an untouched date) → leave occurredAt unset (server stamps now()); only an
     // explicitly-picked past day → midday, so a pane left open across midnight can't backdate.
-    const occurredAt = (!dateTouched || saleDate === calendar.today()) ? undefined : calendar.middayUtcIso(saleDate)
+    const occurredAt = (!dateTouched || saleDate === businessDate) ? undefined : calendar.middayUtcIso(saleDate)
     // Validation IS the checkout schema, dry-run on the body the POST would carry — the
     // rate requirement, the money ceilings, any future bound, phrased for the keyboard.
     const v = buildCheckoutInput({ currency, rate, discount, tip, occurredAt })
@@ -256,11 +258,11 @@ export default function TabDetailClient({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-stone-500 text-sm">Date</span>
             <input
-              type="date" value={dateTouched ? saleDate : calendar.today()} max={calendar.today()}
-              onChange={e => { setSaleDate(e.target.value || calendar.today()); setDateTouched(true) }}
-              className={`${fieldCls} ${dateTouched && saleDate !== calendar.today() ? 'border-amber-400 text-amber-800' : ''}`}
+              type="date" value={dateTouched ? saleDate : businessDate} max={calendar.today()}
+              onChange={e => { setSaleDate(e.target.value || businessDate); setDateTouched(true) }}
+              className={`${fieldCls} ${dateTouched && saleDate !== businessDate ? 'border-amber-400 text-amber-800' : ''}`}
             />
-            {dateTouched && saleDate !== calendar.today() && (
+            {dateTouched && saleDate !== businessDate && (
               <span className="text-xs text-amber-700">Backdating to {calendar.formatSaleDate(calendar.middayUtcIso(saleDate))}</span>
             )}
           </div>

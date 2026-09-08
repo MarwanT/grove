@@ -24,7 +24,7 @@ type CartLine = { productId: string; name: string; qty: number; price: string }
 
 const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700'
 
-export default function PosClient({ products, sections }: { products: PosProduct[]; sections: SectionRef[] }) {
+export default function PosClient({ products, sections, businessDate }: { products: PosProduct[]; sections: SectionRef[]; businessDate: string }) {
   const { online, queued, failed } = useOutbox()
   const { calendar, currencies } = useAcornPos()
 
@@ -34,7 +34,7 @@ export default function PosClient({ products, sections }: { products: PosProduct
   const [discount, setDiscount] = useState('')
   const [tip, setTip]           = useState('')
   const [note, setNote]         = useState('')
-  const [saleDate, setSaleDate] = useState(calendar.today())   // default today; set earlier to register a past sale
+  const [saleDate, setSaleDate] = useState(businessDate)   // default today; set earlier to register a past sale
   const [dateTouched, setDateTouched] = useState(false)       // only backdate if the baker actually picked a date
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState('')
@@ -119,7 +119,7 @@ export default function PosClient({ products, sections }: { products: PosProduct
     // what /stats + history group on) so it can't spill across the local midnight. An
     // untouched date is always "now" — so an always-on iPad crossing midnight doesn't
     // silently backdate a sale to the mount day.
-    const occurredAt = (!dateTouched || saleDate === calendar.today())
+    const occurredAt = (!dateTouched || saleDate === businessDate)
       ? new Date().toISOString() : calendar.middayUtcIso(saleDate)
 
     setSaving(true)
@@ -149,7 +149,7 @@ export default function PosClient({ products, sections }: { products: PosProduct
     }
     setSaving(false)
     setFlash(`Sale recorded — ${formatUSD(total)}`)
-    setCart([]); setDiscount(''); setTip(''); setNote(''); setSaleDate(calendar.today()); setDateTouched(false); setOversellArmed(false)
+    setCart([]); setDiscount(''); setTip(''); setNote(''); setSaleDate(businessDate); setDateTouched(false); setOversellArmed(false)
     pokeOutbox() // reflect the queued sale in the pill immediately
     void drain()
   }
@@ -269,9 +269,9 @@ export default function PosClient({ products, sections }: { products: PosProduct
           <label className="block">
             <span className="text-stone-500 text-xs">Date</span>
             <input
-              type="date" value={dateTouched ? saleDate : calendar.today()} max={calendar.today()}
-              onChange={e => { setSaleDate(e.target.value || calendar.today()); setDateTouched(true) }}
-              className={`${fieldCls} w-full ${dateTouched && saleDate !== calendar.today() ? 'border-amber-400 text-amber-800' : ''}`}
+              type="date" value={dateTouched ? saleDate : businessDate} max={calendar.today()}
+              onChange={e => { setSaleDate(e.target.value || businessDate); setDateTouched(true) }}
+              className={`${fieldCls} w-full ${dateTouched && saleDate !== businessDate ? 'border-amber-400 text-amber-800' : ''}`}
             />
           </label>
           <label className="block">
@@ -279,7 +279,7 @@ export default function PosClient({ products, sections }: { products: PosProduct
             <input value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. customer — optional" className={`${fieldCls} w-full`} />
           </label>
         </div>
-        {dateTouched && saleDate !== calendar.today() && (
+        {dateTouched && saleDate !== businessDate && (
           <p className="mt-2 text-xs text-amber-700">Backdating this sale to {calendar.formatSaleDate(calendar.middayUtcIso(saleDate))}.</p>
         )}
 

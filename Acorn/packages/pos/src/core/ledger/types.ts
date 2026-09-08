@@ -18,6 +18,8 @@ export type DayClose = {
   usdLbpRate:   number | null
   note:         string | null
   closedAt:     string
+  /** Set by a re-count; `closedAt` stays the first-close instant (the business-day rule keys on it). */
+  amendedAt:    string | null
   reviewedAt:   string | null
   /** Set when a sale underlying this date changed after the close was taken. */
   staleAt:      string | null

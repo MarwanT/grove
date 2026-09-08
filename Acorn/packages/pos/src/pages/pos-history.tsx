@@ -11,7 +11,6 @@ const paidOf = (s: PosSaleRow) => s.totalUsd + s.tipUsd
 
 export default async function PosHistoryPage() {
   const { calendar } = getAcornPos()
-  const dayKey = calendar.dayOf
   const supabase = createAdminClient()
   // Window from the Monday of ~4 weeks ago so every week shown is complete.
   const sales = await listPosSales(supabase, calendar.weekStartIso(cutoffIso(28)))
@@ -22,12 +21,13 @@ export default async function PosHistoryPage() {
   const { data: openRows } = await supabase.from('tabs').select('id').eq('status', 'open')
   const openTabIds = new Set(((openRows ?? []) as { id: string }[]).map(r => r.id))
 
-  // Two-level grouping: week (Mon–Sun) → day. The query is occurred_at-desc, so Map
-  // insertion order gives newest week first, and newest day first within each week.
+  // Two-level grouping: week (Mon–Sun) → business day (the day the drawer counted it on,
+  // which under explicit business days is not always the calendar date). The query is
+  // occurred_at-desc, so Map insertion order gives newest week first, newest day within.
   const weeks = new Map<string, Map<string, PosSaleRow[]>>()
   for (const s of sales) {
-    const wk = calendar.weekStartDay(s.occurredAt)
-    const dk = dayKey(s.occurredAt)
+    const dk = s.businessDate
+    const wk = calendar.weekStartDay(calendar.middayUtcIso(dk))
     if (!weeks.has(wk)) weeks.set(wk, new Map())
     const days = weeks.get(wk)!
     if (!days.has(dk)) days.set(dk, [])
@@ -131,7 +131,7 @@ function Row({ sale, tabOpen }: { sale: PosSaleRow; tabOpen: boolean }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3">
       {inner}
-      <SaleDateEditor saleId={sale.id} occurredAt={sale.occurredAt} label="Edit date" className="shrink-0 text-xs text-stone-400" />
+      <SaleDateEditor saleId={sale.id} occurredAt={sale.occurredAt} businessDate={sale.businessDate} label="Edit date" className="shrink-0 text-xs text-stone-400" />
     </li>
   )
 }

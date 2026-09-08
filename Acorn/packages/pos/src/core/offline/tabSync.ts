@@ -141,7 +141,11 @@ export function buildPayload(t: LocalTab) {
       // The checkout's OWN minted id; `t.saleId` is only the legacy fallback for rows
       // written when the id still lived on the tab. Never prefer the tab field — it holds
       // the last split payment's confirmed sale, and sending that id re-records nothing.
+      // The tap instant, not the drain instant: a checkout drained after midnight (or after
+      // the close) must land on the business day it was rung on. `closedAt` is stamped by
+      // checkoutLocal from the same clock read as the checkout itself.
       ? { ...t.checkout, saleId: t.checkout.saleId ?? t.saleId ?? undefined,
+          occurredAt: t.checkout.occurredAt ?? t.closedAt ?? undefined,
           ...(t.checkout.note != null ? { note: t.checkout.note.slice(0, TAB_NOTE_MAX) } : {}) }
       : null,
   }

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { createAdminClient } from '../server'
 import { getTab, listTabSales } from '../core/tabs'
+import { currentBusinessDate } from '../core/ledger'
 import { listMenuSections } from '../core/menu'
 import { TabDetailClient, type TabDetail, type TabSale } from '../react'
 import type { MenuPickerProduct } from '../react'
@@ -14,6 +15,7 @@ type Ctx = { params: Promise<{ id: string }> }
 export default async function TabDetailPage({ params }: Ctx) {
   const { id } = await params
   const supabase = createAdminClient()
+  const businessDate = await currentBusinessDate(supabase)
 
   const [tab, productsRes, sections, tabSales] = await Promise.all([
     getTab(supabase, id) as Promise<any>,
@@ -52,7 +54,7 @@ export default async function TabDetailPage({ params }: Ctx) {
       <Link href="/pos/tables" className="inline-flex items-center gap-1 text-stone-500 text-sm mb-3">
         <ChevronLeft size={16} /> Tables
       </Link>
-      <TabDetailClient tab={detail} products={products} sections={sections} sale={sale} versions={versions} payments={payments} />
+      <TabDetailClient tab={detail} products={products} sections={sections} sale={sale} versions={versions} payments={payments} businessDate={businessDate} />
     </div>
   )
 }

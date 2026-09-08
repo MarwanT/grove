@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeVariance, needsRate, requiresNote, isBalanced } from './dayClose'
+import { computeVariance, needsRate, requiresNote, isBalanced, canCashierRecount } from './dayClose'
 
 const cash = (usd: number, lbp = 0) => ({ usd, lbp })
 
@@ -85,5 +85,19 @@ describe('requiresNote / isBalanced', () => {
   it('a USD-only discrepancy requires a note', () => {
     const v = computeVariance(cash(149, 900_000), cash(150, 900_000), 90_000)
     expect(requiresNote(v)).toBe(true)
+  })
+})
+
+describe('canCashierRecount', () => {
+  const closedAt = '2026-09-09T22:30:00.000Z'
+  it('allows a re-count within 12 hours of the close, across midnight', () => {
+    expect(canCashierRecount({ closedAt, amendedAt: null }, new Date('2026-09-09T22:40:00.000Z'))).toBe(true)
+    expect(canCashierRecount({ closedAt, amendedAt: null }, new Date('2026-09-10T10:29:00.000Z'))).toBe(true)
+  })
+  it('refuses after the window', () => {
+    expect(canCashierRecount({ closedAt, amendedAt: null }, new Date('2026-09-10T10:31:00.000Z'))).toBe(false)
+  })
+  it('a re-count restarts the window from the amendment', () => {
+    expect(canCashierRecount({ closedAt, amendedAt: '2026-09-10T09:00:00.000Z' }, new Date('2026-09-10T20:00:00.000Z'))).toBe(true)
   })
 })

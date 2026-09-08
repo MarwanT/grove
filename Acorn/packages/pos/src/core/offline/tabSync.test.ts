@@ -69,7 +69,9 @@ describe('buildPayload', () => {
     }
     const p = buildPayload(closed)
     expect(p.tab.status).toBe('open')
-    expect(p.checkout).toEqual({ saleId: 'sale-9', currency: 'lbp', usdLbpRate: 90000, discountUsd: 1, tipUsd: 2 })
+    // occurredAt is the tap instant (closedAt): a checkout drained after midnight lands on
+    // the business day it was rung on, not the day it happened to sync.
+    expect(p.checkout).toEqual({ saleId: 'sale-9', currency: 'lbp', usdLbpRate: 90000, discountUsd: 1, tipUsd: 2, occurredAt: '2026-07-30T10:07:00.000Z' })
   })
 })
 
@@ -297,3 +299,19 @@ describe('buildSendable — void tabs shed unsendable lines', () => {
   })
 })
 
+
+describe('buildPayload: the checkout carries its tap instant', () => {
+  const closed = {
+    ...base, status: 'closed' as const, closedAt: '2026-09-09T22:07:00.000Z',
+    checkout: { currency: 'usd' as const, saleId: 'sale-1' },
+  }
+  it('falls back to closedAt when the checkout did not pick a date', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect((buildPayload(closed as any).checkout as any).occurredAt).toBe('2026-09-09T22:07:00.000Z')
+  })
+  it('keeps an explicitly picked date', () => {
+    const picked = { ...closed, checkout: { ...closed.checkout, occurredAt: '2026-09-08T12:00:00.000Z' } }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect((buildPayload(picked as any).checkout as any).occurredAt).toBe('2026-09-08T12:00:00.000Z')
+  })
+})

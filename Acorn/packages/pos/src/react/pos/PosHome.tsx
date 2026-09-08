@@ -16,13 +16,15 @@ export type TodayTotal = { revenue: number; count: number }
  * share the server-loaded menu; the board keeps its own IndexedDB tab state.
  */
 export default function PosHome({
-  products, sections, todayTotal, todayClosed = false,
+  products, sections, todayTotal, todayClosed = false, businessDate,
 }: {
   products: PosProduct[]
   sections: RefSection[]
   todayTotal: TodayTotal
   /** Today's drawer has already been counted — a further sale invalidates that count. */
   todayClosed?: boolean
+  /** The business day a sale rung now belongs to — the default date on both surfaces. */
+  businessDate: string
 }) {
   const [mode, setMode] = useState<'board' | 'quick'>('board')
   usePosBack(mode === 'quick', () => setMode('board'))   // browser Back → leave quick sale
@@ -42,7 +44,7 @@ export default function PosHome({
         </button>
         {banner}
         <h1 className="text-xl font-semibold mb-3">Quick sale</h1>
-        <PosClient products={products} sections={sections as unknown as SectionRef[]} />
+        <PosClient products={products} sections={sections as unknown as SectionRef[]} businessDate={businessDate} />
       </div>
     )
   }
@@ -54,6 +56,7 @@ export default function PosHome({
         products={products}
         sections={sections}
         todayTotal={todayTotal}
+        businessDate={businessDate}
         onQuickSale={() => setMode('quick')}
       />
     </>

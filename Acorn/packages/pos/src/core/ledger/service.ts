@@ -154,7 +154,7 @@ export async function topProductsByRevenue(
 
 export type QuickSaleLine = { qty: number; name: string; unitPrice: number }
 export type QuickSaleRow = {
-  id: string; occurredAt: string; currency: 'usd' | 'lbp'
+  id: string; occurredAt: string; businessDate: string; currency: 'usd' | 'lbp'
   totalUsd: number; discountUsd: number; tipUsd: number; note: string | null
   lines: QuickSaleLine[]
 }
@@ -170,7 +170,7 @@ export async function listQuickSales(sb: SB, sinceIso?: string, limit = 1000): P
   if (error) throw error
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).map(r => ({
-    id: r.id, occurredAt: r.occurred_at, currency: r.currency,
+    id: r.id, occurredAt: r.occurred_at, businessDate: r.business_date, currency: r.currency,
     totalUsd: Number(r.total_usd), discountUsd: Number(r.discount_usd), tipUsd: Number(r.tip_usd),
     note: r.note ?? null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -188,17 +188,28 @@ export type PosSaleRow = QuickSaleRow & { tabId: string | null; tabLabel: string
  * `list_pos_sales` drops the tab anti-join and returns each sale's tab name (null =
  * walk-in), so the history is one interleaved, sale-centric list.
  */
-export async function listPosSales(sb: SB, sinceIso?: string, limit = 2000): Promise<PosSaleRow[]> {
-  const { data, error } = await sb.rpc('list_pos_sales', { p_since: sinceIso ?? null, p_limit: limit })
+export async function listPosSales(sb: SB, sinceIso?: string, limit = 2000, businessDate?: string): Promise<PosSaleRow[]> {
+  const { data, error } = await sb.rpc('list_pos_sales', { p_since: sinceIso ?? null, p_limit: limit, p_business_date: businessDate ?? null })
   if (error) throw error
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).map(r => ({
-    id: r.id, occurredAt: r.occurred_at, tabId: r.tab_id ?? null, tabLabel: r.tab_label ?? null, currency: r.currency,
+    id: r.id, occurredAt: r.occurred_at, businessDate: r.business_date, tabId: r.tab_id ?? null, tabLabel: r.tab_label ?? null, currency: r.currency,
     totalUsd: Number(r.total_usd), discountUsd: Number(r.discount_usd), tipUsd: Number(r.tip_usd),
     note: r.note ?? null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     lines: ((r.lines ?? []) as any[]).map(l => ({ qty: Number(l.qty), name: l.name, unitPrice: Number(l.unit_price_usd) })),
   }))
+}
+
+/**
+ * The business date a sale rung now belongs to (the Stage 1 plan §7): the local calendar
+ * date, or — in explicit mode — the day still open. Read by the pages that default a
+ * date or show "today's" figures, so they agree with what `record_sale` will stamp.
+ */
+export async function currentBusinessDate(sb: SB): Promise<string> {
+  const { data, error } = await sb.rpc('acorn_pos_business_date', { p_at: new Date().toISOString() })
+  if (error) throw new LedgerServiceError(error.message, 500)
+  return data as string
 }
 
 // ── Day close ────────────────────────────────────────────────────────────────
@@ -221,6 +232,7 @@ const toDayClose = (r: any): DayClose => ({
   usdLbpRate:   r.usd_lbp_rate == null ? null : Number(r.usd_lbp_rate),
   note:         r.note ?? null,
   closedAt:     r.closed_at,
+  amendedAt:    r.amended_at ?? null,
   reviewedAt:   r.reviewed_at ?? null,
   staleAt:      r.stale_at ?? null,
 })

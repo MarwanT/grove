@@ -24,6 +24,10 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   page('(pos)/day-close/page.tsx',                 'day-close'),
   page('(pos)/stats/page.tsx',                     'stats'),
   page('(pos)/settings/menu-sections/page.tsx',    'settings-menu-sections'),
+  page('(pos)/overview/page.tsx',                  'overview'),
+  page('(pos)/products/page.tsx',                  'products'),
+  page('(pos)/products/new/page.tsx',              'products-new'),
+  page('(pos)/products/[id]/page.tsx',             'products-edit'),
 
   route('tabs',                            'tabs/index',          'GET', 'POST'),
   route('tabs/sync',                       'tabs/sync',           'POST'),

@@ -17,4 +17,5 @@ export { default as TabDetailClient, type TabItem, type TabDetail, type TabSale,
 export { default as DayCloseForm } from './day-close/DayCloseForm'
 export { default as RecountForm } from './day-close/RecountForm'
 export { default as MenuSectionList, type MenuSectionRow } from './settings/MenuSectionList'
+export { default as ProductForm, type ProductFormProduct } from './settings/ProductForm'
 export { cn } from './cn'

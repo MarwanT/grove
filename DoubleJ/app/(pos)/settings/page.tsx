@@ -1,11 +1,12 @@
 import { SignOutBar } from '@acorn/pos/server'
 import { requireOwner } from '@acorn/pos/server'
 import Link from 'next/link'
-import { ChevronRight, ShoppingBag, BarChart3, LayoutList } from 'lucide-react'
+import { ChevronRight, ShoppingBag, BarChart3, LayoutList, Tag } from 'lucide-react'
 
 const CARDS = [
   { href: '/pos',                    label: 'POS',           icon: ShoppingBag, hint: 'Table tabs + quick counter sales' },
   { href: '/settings/menu-sections', label: 'Menu sections', icon: LayoutList,  hint: 'POS grouping + display order' },
+  { href: '/products',               label: 'Products',      icon: Tag,         hint: 'Menu items, prices, visibility' },
   { href: '/stats',                  label: 'Stats',         icon: BarChart3,   hint: 'POS sales — revenue, COGS, top sellers' },
 ]
 

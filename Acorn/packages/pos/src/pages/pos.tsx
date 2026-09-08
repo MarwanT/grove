@@ -15,9 +15,9 @@ import type { RefSection } from '../core/offline'
  */
 export default async function PosPage() {
   const supabase = createAdminClient()
+  const { calendar, ports } = getAcornPos()
   // The day a sale rung now belongs to. Resilient: the POS must never break on this read.
   const businessDate = await currentBusinessDate(supabase).catch(() => calendar.today())
-  const { calendar, ports } = getAcornPos()
   // Open tabs are deliberately NOT read here. The board reconciles from GET /api/tabs on
   // mount instead, because anything rendered into this payload is replayed from Next's
   // router cache on back-navigation — a stale list is worse than one extra round trip.

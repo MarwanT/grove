@@ -1,0 +1,12 @@
+/* @acorn/pos — the POS-only CSS a host imports after Tailwind:
+   @import "tailwindcss"; @import "@acorn/pos/styles.css"; */
+
+/* Hide the native scrollbar. macOS + iPad use auto-hiding overlay scrollbars that CSS
+   can't force always-visible, so the POS category strip hides the native bar and renders
+   its own always-visible indicator (see MenuPicker). */
+.no-scrollbar {
+  scrollbar-width: none;                       /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;                               /* Chrome / Safari */
+}

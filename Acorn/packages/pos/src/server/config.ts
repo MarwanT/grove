@@ -9,6 +9,8 @@ import 'server-only'
  */
 export type AcornPosConfig = {
   brand: { name: string }
+  /** Where a guard sends people: `home` after a refused page, `login` after sign-out. */
+  paths: { home: string; login: string }
 }
 
 const KEY = Symbol.for('acorn-pos.config')

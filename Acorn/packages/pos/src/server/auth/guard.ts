@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient, createAdminClient } from '../supabase'
+import { getAcornPos } from '../config'
 import { fetchUserRole, roleSatisfies, roleOf, type AppRole, type RoleLookup } from '../../core/auth/roles'
 
 /**
@@ -27,7 +28,7 @@ export const currentRoleLookup = cache(async (): Promise<RoleLookup> => {
 export const currentRole = async (): Promise<AppRole | null> => roleOf(await currentRoleLookup())
 
 /**
- * Send anyone below `required` back to the overview.
+ * Send anyone below `required` back to the host's home path.
  *
  * A redirect rather than a 403 page: these are navigational surfaces, and a cashier
  * landing on "forbidden" for a link they can see is worse UX than simply not having the
@@ -48,7 +49,7 @@ export async function requireRole(required: AppRole): Promise<void> {
       'change to your account. Please retry in a moment.',
     )
   }
-  if (!roleSatisfies(lookup.role, required)) redirect('/pos')
+  if (!roleSatisfies(lookup.role, required)) redirect(getAcornPos().paths.home)
 }
 
 /** Convenience for the many owner-only settings/finance pages. */

@@ -1,15 +1,1 @@
-import { NextResponse } from 'next/server'
-import { authedRoute } from '@acorn/pos/server'
-import { recordSaleSchema } from '@acorn/pos/core/ledger'
-import { recordSale } from '@acorn/pos/core/ledger'
-
-/**
- * POST /api/sales — record a POS sale: draw the finished-goods pool down (produced
- * items), post revenue to the ledger, and — when tied to a demand order — set
- * order_items.fulfilled_qty. Idempotent on the client-generated `id`, so a retry
- * or the Slice-5 offline outbox replay never double-posts.
- */
-export const POST = authedRoute(recordSaleSchema, async ({ supabase, body }) => {
-  const result = await recordSale(supabase, body)
-  return NextResponse.json({ ok: true, ...result })
-})
+export { POST } from '@acorn/pos/api/sales/index'

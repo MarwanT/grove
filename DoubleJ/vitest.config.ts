@@ -5,14 +5,15 @@ import { fileURLToPath } from 'node:url'
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
 /**
- * Unit tests for the pure domain logic (cost engine, BOM cycles, demand-line
- * folding, sync classification). Node environment — nothing here needs a DOM or
- * a database. `@/*` mirrors the tsconfig path alias.
+ * Host-side tests: the Acorn POS contract checks (mount manifest, migrations, service
+ * worker, middleware matcher) and any host-only logic. `passWithNoTests` covers the
+ * window before the contract test lands (Stage 1 commit 15).
  */
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['lib/**/*.test.ts', 'app/**/*.test.ts', 'components/**/*.test.ts'],
+    include: ['tests/**/*.test.{ts,tsx}', 'app/**/*.test.{ts,tsx}', 'components/**/*.test.{ts,tsx}', 'lib/**/*.test.{ts,tsx}'],
+    passWithNoTests: true,
   },
   resolve: {
     alias: { '@': rootDir },

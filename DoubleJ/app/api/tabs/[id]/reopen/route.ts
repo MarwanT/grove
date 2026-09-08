@@ -1,11 +1,1 @@
-import { NextResponse } from 'next/server'
-import { authedRoute } from '@acorn/pos/server'
-import { reopenTab } from '@acorn/pos/core/tabs'
-
-/** POST /api/tabs/[id]/reopen — supersede the tab's live sale (reverse revenue + produced
- *  inventory) and return the tab to editable, so it can be corrected and re-checked-out.
- *  Idempotent (no-op if the tab isn't a closed tab with a live sale). */
-export const POST = authedRoute(null, async ({ supabase, params }) => {
-  await reopenTab(supabase, params.id)
-  return NextResponse.json({ ok: true })
-}, { invalidId: 'Invalid tab id' })
+export { POST } from '@acorn/pos/api/tabs/reopen'

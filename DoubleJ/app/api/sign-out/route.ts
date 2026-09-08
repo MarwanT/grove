@@ -1,8 +1,1 @@
-import { NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@acorn/pos/server'
-
-export async function POST(request: Request) {
-  const supabase = await createServerSupabaseClient()
-  await supabase.auth.signOut()
-  return NextResponse.redirect(new URL('/login', request.url), { status: 303 })
-}
+export { POST } from '@acorn/pos/api/sign-out'

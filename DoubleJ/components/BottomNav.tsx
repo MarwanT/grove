@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ShoppingBag, History, Wallet, BarChart3, Settings } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn } from '@acorn/pos/react'
 import type { AppRole } from '@acorn/pos/core/auth'
 
 const NAV = [

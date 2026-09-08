@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /**
- * Locks the role gates on API routes in place.
+ * Locks the role gates on the package's route-handler modules (src/api) in place. A host
+ * runs the same scan over its own routes.
  *
  * The code review found these missing everywhere: pages were guarded but routes were
  * not, and since RBAC step 4 moved routes onto a service-role client, RLS no longer
@@ -16,13 +18,13 @@ import { join } from 'node:path'
  * outbox replay for the person the app exists for.
  */
 
-const API = join(process.cwd(), 'app', 'api')
+const API = join(dirname(fileURLToPath(import.meta.url)), 'api')
 
 /** Catalog, config, and money amendments that move a closed boundary. */
 const OWNER_ONLY = [
   'menu-sections',
   'products',
-  'sales/[id]/date',           // moves a sale across a reconciliation boundary
+  'sales/date',                // moves a sale across a reconciliation boundary
 ]
 
 /**
@@ -32,7 +34,7 @@ const OWNER_ONLY = [
  */
 const IN_HANDLER_GATED: Record<string, string[]> = {
   // Sign-off is owner-only; a re-count is owner-any-day / cashier-today-only.
-  'day-closes/[id]': [
+  'day-closes/by-id': [
     "actor !== 'owner'",
     'todayInBeirut()',
     'Only an owner can review',
@@ -45,15 +47,15 @@ const IN_HANDLER_GATED: Record<string, string[]> = {
  * especially: they are what the offline outbox replays.
  */
 const MUST_STAY_OPEN = [
-  'sales/route.ts', 'sales/[id]/tip', 'tabs',
-  'day-closes/route.ts',       // the cashier submits the count
+  'sales/index.ts', 'sales/tip', 'tabs',
+  'day-closes/index.ts',       // the cashier submits the count
 ]
 
 function routeFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry)
     if (statSync(full).isDirectory()) routeFiles(full, acc)
-    else if (entry === 'route.ts') acc.push(full)
+    else if (entry.endsWith('.ts') && !entry.endsWith('.test.ts')) acc.push(full)
   }
   return acc
 }

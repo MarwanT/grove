@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ShoppingBag, History, Wallet, BarChart3, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { AppRole } from '@/lib/auth/roles'
+import type { AppRole } from '@acorn/pos/core/auth'
 
 const NAV = [
   { href: '/pos',         label: 'POS',       icon: ShoppingBag },

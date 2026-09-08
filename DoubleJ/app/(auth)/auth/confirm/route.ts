@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
 import type { EmailOtpType } from '@supabase/supabase-js'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { createServerSupabaseClient } from '@acorn/pos/server'
 
 /**
  * Callback for emailed auth links (password recovery today; invites and email

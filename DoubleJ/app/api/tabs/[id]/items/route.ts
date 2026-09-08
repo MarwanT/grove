@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authedRoute } from '@/lib/api/handlers'
+import { authedRoute } from '@acorn/pos/server'
 import { addTabItemSchema } from '@acorn/pos/core/tabs'
 import { addOrIncrementItem } from '@acorn/pos/core/tabs'
 

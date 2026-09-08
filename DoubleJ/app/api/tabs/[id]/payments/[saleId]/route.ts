@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { authedRoute } from '@/lib/api/handlers'
+import { authedRoute } from '@acorn/pos/server'
 import { probePayment } from '@acorn/pos/core/tabs'
 
 /**

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { createAdminClient } from '@/lib/supabase-admin'
+import { createAdminClient } from '@acorn/pos/server'
 import { listPosSales, type PosSaleRow } from '@acorn/pos/core/ledger'
 import { formatUSD, formatLongDate, beirutWeekStartDay, beirutWeekStartIso, formatWeekRange } from '@/lib/utils'
 import SaleDateEditor from '../SaleDateEditor'

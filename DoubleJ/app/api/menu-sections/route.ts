@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authedRoute } from '@/lib/api/handlers'
+import { authedRoute } from '@acorn/pos/server'
 import { createMenuSectionSchema } from '@acorn/pos/core/menu'
 
 export const POST = authedRoute(createMenuSectionSchema, async ({ supabase, body }) => {

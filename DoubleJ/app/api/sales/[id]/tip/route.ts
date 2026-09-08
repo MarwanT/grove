@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { authedRoute } from '@/lib/api/handlers'
+import { authedRoute } from '@acorn/pos/server'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 

@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
-import { isTransientAuthError } from '@acorn/pos/core/client'
+import { createServerSupabaseClient } from '@acorn/pos/server'
+import { isTransientAuthError } from '@acorn/pos/core/auth'
 import BottomNav from '@/components/BottomNav'
-import { currentRole } from '@/lib/auth/guard'
+import { currentRole } from '@acorn/pos/server'
 
 /**
  * The authenticated app shell: guards the route (redirect to /login when

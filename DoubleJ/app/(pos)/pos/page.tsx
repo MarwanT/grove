@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/lib/supabase-admin'
+import { createAdminClient } from '@acorn/pos/server'
 import { listPosSales, getDayClose } from '@acorn/pos/core/ledger'
 import { listMenuSections } from '@acorn/pos/core/menu'
 import { beirutDayStartIso, todayInBeirut } from '@/lib/utils'

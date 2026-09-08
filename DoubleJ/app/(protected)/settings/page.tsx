@@ -1,5 +1,5 @@
 import SignOutBar from '@/components/SignOutBar'
-import { requireOwner } from '@/lib/auth/guard'
+import { requireOwner } from '@acorn/pos/server'
 import Link from 'next/link'
 import { ChevronRight, ShoppingBag, BarChart3, LayoutList } from 'lucide-react'
 

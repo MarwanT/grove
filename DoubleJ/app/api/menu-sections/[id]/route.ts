@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authedRoute } from '@/lib/api/handlers'
+import { authedRoute } from '@acorn/pos/server'
 import { updateMenuSectionSchema } from '@acorn/pos/core/menu'
 
 export const PATCH = authedRoute(updateMenuSectionSchema, async ({ supabase, params, body }) => {

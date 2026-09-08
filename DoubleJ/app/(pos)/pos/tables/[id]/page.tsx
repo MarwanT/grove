@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
-import { createAdminClient } from '@/lib/supabase-admin'
+import { createAdminClient } from '@acorn/pos/server'
 import { getTab, listTabSales } from '@acorn/pos/core/tabs'
 import { listMenuSections } from '@acorn/pos/core/menu'
 import TabDetailClient, { type TabDetail, type TabSale } from './TabDetailClient'

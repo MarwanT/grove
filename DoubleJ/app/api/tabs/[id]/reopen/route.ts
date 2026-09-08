@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authedRoute } from '@/lib/api/handlers'
+import { authedRoute } from '@acorn/pos/server'
 import { reopenTab } from '@acorn/pos/core/tabs'
 
 /** POST /api/tabs/[id]/reopen — supersede the tab's live sale (reverse revenue + produced

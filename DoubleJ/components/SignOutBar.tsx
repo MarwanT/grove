@@ -1,5 +1,5 @@
 import { LogOut } from 'lucide-react'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { createServerSupabaseClient } from '@acorn/pos/server'
 
 /**
  * "Signed in as … / Sign out".

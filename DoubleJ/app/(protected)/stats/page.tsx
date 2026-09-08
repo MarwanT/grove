@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { createAdminClient } from '@/lib/supabase-admin'
+import { createAdminClient } from '@acorn/pos/server'
 import { formatUSD, todayInBeirut, beirutDayStartIso } from '@/lib/utils'
 import { salesRevenueAndCogs, topProductsByRevenue } from '@acorn/pos/core/ledger'
-import { requireOwner } from '@/lib/auth/guard'
+import { requireOwner } from '@acorn/pos/server'
 
 type Period = '7d' | '30d' | 'month' | 'all'
 const PERIODS: { value: Period; label: string }[] = [

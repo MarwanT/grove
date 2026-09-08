@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authedRoute } from '@/lib/api/handlers'
+import { authedRoute } from '@acorn/pos/server'
 import { createProductSchema } from '@acorn/pos/core/products'
 import { createProduct } from '@acorn/pos/core/products'
 

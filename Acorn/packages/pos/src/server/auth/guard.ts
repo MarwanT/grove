@@ -1,8 +1,8 @@
+import 'server-only'
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
-import { createAdminClient } from '@/lib/supabase-admin'
-import { fetchUserRole, roleSatisfies, roleOf, type AppRole, type RoleLookup } from './roles'
+import { createServerSupabaseClient, createAdminClient } from '../supabase'
+import { fetchUserRole, roleSatisfies, roleOf, type AppRole, type RoleLookup } from '../../core/auth/roles'
 
 /**
  * Role guards for Server Components. The API-route equivalent is `authedRoute`'s

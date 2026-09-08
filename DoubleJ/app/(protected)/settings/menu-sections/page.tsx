@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { createAdminClient } from '@/lib/supabase-admin'
+import { createAdminClient } from '@acorn/pos/server'
 import MenuSectionList, { type MenuSectionRow } from './MenuSectionList'
-import { requireOwner } from '@/lib/auth/guard'
+import { requireOwner } from '@acorn/pos/server'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 

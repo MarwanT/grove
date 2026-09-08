@@ -1,9 +1,9 @@
+import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { isTransientAuthError } from '@acorn/pos/core/client'
+import { isTransientAuthError } from '../core/auth/transientAuth'
 import { z, type ZodType } from 'zod'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
-import { createAdminClient } from '@/lib/supabase-admin'
-import { fetchUserRole, roleSatisfies, roleOf, type AppRole, type RoleLookup } from '@/lib/auth/roles'
+import { createServerSupabaseClient, createAdminClient } from './supabase'
+import { fetchUserRole, roleSatisfies, roleOf, type AppRole, type RoleLookup } from '../core/auth/roles'
 
 type SupabaseClient = Awaited<ReturnType<typeof createServerSupabaseClient>>
 

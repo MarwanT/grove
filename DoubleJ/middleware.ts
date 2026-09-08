@@ -7,7 +7,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { User } from '@supabase/supabase-js'
-import { isTransientAuthError } from '@acorn/pos/core/client'
+import { isTransientAuthError } from '@acorn/pos/core/auth'
 
 type CookieToSet = { name: string; value: string; options: Record<string, unknown> }
 

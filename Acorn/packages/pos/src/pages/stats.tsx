@@ -118,7 +118,7 @@ export default async function StatsPage({
       </section>
 
       <p className="text-stone-400 text-xs">
-        Counter sales only. Expense + payroll reporting arrives with the finance ledger (Phase B).
+        Every recorded sale — counter, table and any host path — over the window; superseded versions excluded.
       </p>
     </div>
   )

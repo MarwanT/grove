@@ -46,7 +46,7 @@ export default function TablesBoard({ products, sections, todayTotal, onQuickSal
   todayTotal?: { revenue: number; count: number }
   onQuickSale?: () => void
 }) {
-  const { brand } = useAcornPos()
+  const { brand, calendar } = useAcornPos()
   const [tabs, setTabs]         = useState<LocalTab[]>([])
   // Closed tabs whose sync FAILED. Invisible everywhere else — the open list excludes them
   // and their pane is a read-only bill — yet they are exactly the bills that need a human:
@@ -231,7 +231,7 @@ export default function TablesBoard({ products, sections, todayTotal, onQuickSal
         <h1 className="text-xl font-semibold">POS</h1>
         {todayTotal && (
           <div className="text-right">
-            <span className="block text-[11px] uppercase tracking-wide text-stone-400">Today</span>
+            <span className="block text-[11px] uppercase tracking-wide text-stone-400">{businessDate === calendar.today() ? 'Today' : calendar.formatDate(calendar.middayUtcIso(businessDate))}</span>
             <span className="text-sm font-semibold text-stone-800 tabular-nums">
               {formatUSD(todayTotal.revenue)} · {todayTotal.count} {todayTotal.count === 1 ? 'sale' : 'sales'}
             </span>

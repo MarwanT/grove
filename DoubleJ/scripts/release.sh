@@ -38,7 +38,7 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
   [ "$ahead" -eq 0 ] || die "local 'main' is $ahead ahead of origin/main — a prior release wasn't pushed. Push or roll it back first."
 fi
 
-info "running tests…"
+info "running tests…"   # the host suite runs the module's suite too (see package.json test)
 if ! npm test >/tmp/doublej_release_test.log 2>&1; then
   tail -30 /tmp/doublej_release_test.log; die "tests failed — fix before releasing."
 fi
@@ -89,14 +89,15 @@ case "$UPTODATE" in
 esac
 
 # ── Compute next tag ──────────────────────────────────────────────────────────
-last="$(git tag --list 'v*' --sort=-v:refname | head -1)"; [ -z "$last" ] && last="v0.0.0"
-IFS='.' read -r MA MI PA <<<"${last#v}"
+# Tags are prefixed per release line (Grove holds several): doublej-vX.Y.Z.
+last="$(git tag --list 'doublej-v*' --sort=-v:refname | head -1)"; [ -z "$last" ] && last="doublej-v0.0.0"
+IFS='.' read -r MA MI PA <<<"${last#doublej-v}"
 case "$BUMP" in
   major) MA=$((MA+1)); MI=0; PA=0 ;;
   minor) MI=$((MI+1)); PA=0 ;;
   patch) PA=$((PA+1)) ;;
 esac
-TAG="v${MA}.${MI}.${PA}"
+TAG="doublej-v${MA}.${MI}.${PA}"
 git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists locally."
 
 OLD_MAIN="$(git rev-parse main)"

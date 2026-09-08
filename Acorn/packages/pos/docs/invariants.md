@@ -245,6 +245,16 @@ The client compares a picked date to `currentBusinessDate()`, not to the calenda
 today. `DayCloseForm` refuses to submit while either queue is non-empty: a tab checked
 out and drained entirely offline would otherwise never block the close.
 
+## 11. One device, one seller
+
+The offline engine assumes ONE till per business: the IndexedDB tab store is the source
+of truth while a tab is open (`sync_tab` replaces the server's whole item set from it),
+the cross-window Web Lock (`pos-tab-sync`, `windowLockMessage(brand)`) serialises the
+windows of that one device, and nothing reconciles two devices editing the same open
+tab — the second one's sync simply overwrites. A second concurrent till, a kitchen screen
+or a runner's phone needs a real sync engine the module does not have; the boundary is a
+decision (Grove/CLAUDE.md), not an oversight.
+
 ## Testing rules that came out of the rounds
 
 - Bite-check every regression test by reverting its fix; a green test is not evidence until

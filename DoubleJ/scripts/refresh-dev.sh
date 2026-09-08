@@ -1,6 +1,6 @@
 #!/bin/bash
 # DoubleJ: refresh the DEV database with a copy of PRODUCTION business data (public schema
-# only). Dev auth logins are preserved. HARD-guarded so it can never write to prod.
+# only, minus profiles). Dev auth logins and their roles are preserved. HARD-guarded so it can never write to prod.
 #
 # Reads two connection strings from ~/.doublej/backup.env:
 #   DOUBLEJ_DB_URL       -> production   (source; only read here)
@@ -53,13 +53,14 @@ info "dumping prod public data…"
 {
   echo "set session_replication_role = replica;"
   echo "do \$\$ declare r record; begin"
-  echo "  for r in select tablename from pg_tables where schemaname='public' loop"
+  echo "  for r in select tablename from pg_tables where schemaname='public' and tablename <> 'profiles' loop"
   echo "    execute format('truncate table public.%I cascade', r.tablename);"
   echo "  end loop; end \$\$;"
 } > "$TMP"
 # \restrict/\unrestrict directives are left intact — psql (the loader below) understands
 # them; commenting them line-wise can corrupt multi-line string values.
-PGPASSWORD="$PROD_PASS" "$PG_DUMP" "$PROD_CONN" --data-only --schema=public \
+# profiles is excluded on both sides: its rows are dev's logins' roles, keyed on dev auth ids.
+PGPASSWORD="$PROD_PASS" "$PG_DUMP" "$PROD_CONN" --data-only --schema=public --exclude-table=public.profiles \
     --quote-all-identifiers --column-inserts --rows-per-insert=100000 >> "$TMP" \
   || die "prod dump failed."
 [ -s "$TMP" ] || die "prod dump is empty."
@@ -68,5 +69,5 @@ info "loading into dev (single transaction)…"
 PGPASSWORD="$DEV_PASS" "$PSQL" "$DEV_CONN" -v ON_ERROR_STOP=1 --single-transaction -f "$TMP" \
   || die "load into dev failed — dev left unchanged (transaction rolled back)."
 
-ok "dev refreshed from prod business data; dev logins unchanged."
+ok "dev refreshed from prod business data; dev logins and their roles (profiles) unchanged."
 printf '  Note: rows referencing prod user ids (e.g. day_closes.closed_by) may not resolve against dev auth.users.\n'

@@ -74,7 +74,15 @@ const ownerGateCount = (body: string) =>
   body.split('\n').filter(l => !l.trim().startsWith('*') && !l.trim().startsWith('//'))
       .join('\n').split("role: 'owner'").length - 1
 
+/** Route modules that deliberately do not use authedRoute (sign-out only needs the cookie session). */
+const UNAUTHED_EXEMPT = new Set(['sign-out.ts'])
+
 describe('API route role gates', () => {
+  it('wraps every route module in authedRoute, except the named exemptions', () => {
+    const unwrapped = files.filter(f => !UNAUTHED_EXEMPT.has(f.rel) && handlerCount(f.body) === 0).map(f => f.rel)
+    expect(unwrapped, 'a route module without authedRoute — add it or name the exemption').toEqual([])
+    expect(files.some(f => UNAUTHED_EXEMPT.has(f.rel))).toBe(true)
+  })
   it('finds route files at all (guards against a silently empty sweep)', () => {
     // The POS surface: tabs (9), sales (3), day-closes (2), menu-sections (2), products (2), sign-out (1).
     expect(files.length).toBeGreaterThanOrEqual(19)

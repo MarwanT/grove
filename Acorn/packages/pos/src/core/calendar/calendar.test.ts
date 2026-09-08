@@ -103,7 +103,17 @@ describe('beirutWeekStartDay', () => {
 describe('formatWeekRange', () => {
   it('formats Monday → Sunday of the week', () => {
     const mon = cal.weekStartDay('2026-08-05T12:00:00Z')
-    expect(cal.formatWeekRange(mon)).toBe(`${new Date(`${mon}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} – ${new Date(`${addUtcDays(mon, 6)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`)
+    expect(mon).toBe('2026-08-03')
+    // A literal, not the implementation's own expression: the earlier form could not fail.
+    expect(cal.formatWeekRange(mon)).toBe('3 Aug – 9 Aug')
+    expect(cal.formatWeekRange('2026-12-28')).toBe('28 Dec – 3 Jan')
+  })
+})
+
+describe('formatLongDate', () => {
+  it('names a calendar day in the business zone, whatever the runtime zone', () => {
+    expect(cal.formatLongDate('2026-08-05')).toBe('Wednesday 05 August')
+    expect(cal.formatLongDate('2026-01-01')).toBe('Thursday 01 January')
   })
 })
 

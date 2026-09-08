@@ -53,7 +53,7 @@ export function checkHostMounts(appDir: string, configModule = '@/lib/acorn-pos'
   return problems
 }
 
-export type SyncProblem = { kind: 'missing' | 'drift'; file: string }
+export type SyncProblem = { kind: 'missing' | 'drift' | 'order'; file: string }
 
 /** Every `*.sql` in the package's migrations directory has a byte-identical copy in the host's. */
 export function checkMigrationsSynced(pkgMigrationsDir: string, hostMigrationsDir: string): SyncProblem[] {
@@ -63,7 +63,23 @@ export function checkMigrationsSynced(pkgMigrationsDir: string, hostMigrationsDi
     if (!existsSync(host)) { problems.push({ kind: 'missing', file: name }); continue }
     if (!readFileSync(pkgMigrationsDir + '/' + name).equals(readFileSync(host))) problems.push({ kind: 'drift', file: name })
   }
+  // Supabase applies migrations in filename order, and a host's own migrations (its
+  // bootstrap writes the settings row the baseline creates) must come AFTER every module
+  // file — a host file that sorts before the last baseline file is an error.
+  const pkgNames = readdirSync(pkgMigrationsDir).filter(n => n.endsWith('.sql')).sort()
+  const last = pkgNames.at(-1)
+  if (last && existsSync(hostMigrationsDir)) {
+    for (const name of readdirSync(hostMigrationsDir).filter(n => n.endsWith('.sql')).sort()) {
+      if (!pkgNames.includes(name) && name < last) problems.push({ kind: 'order', file: name })
+    }
+  }
   return problems
+}
+
+/** The `name` in a host's wrangler.jsonc (JSONC: comments stripped first). Null when absent. */
+export function readWorkerName(wranglerSource: string): string | null {
+  const stripped = wranglerSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  return /"name"\s*:\s*"([^"]+)"/.exec(stripped)?.[1] ?? null
 }
 
 export type ServiceWorkerVars = { swCacheName: string; shell: string }

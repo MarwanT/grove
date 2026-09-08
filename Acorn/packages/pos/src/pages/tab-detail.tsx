@@ -32,7 +32,7 @@ export default async function TabDetailPage({ params }: Ctx) {
   let sale: TabSale = null
   if (tab.status === 'closed' && tab.sale_id) {
     const { data } = await (supabase as any).from('sales')
-      .select('occurred_at, subtotal_usd, discount_usd, total_usd, tip_usd, currency, usd_lbp_rate')
+      .select('occurred_at, business_date, subtotal_usd, discount_usd, total_usd, tip_usd, currency, usd_lbp_rate')
       .eq('id', tab.sale_id).maybeSingle()
     sale = (data ?? null) as TabSale
   }
@@ -51,7 +51,7 @@ export default async function TabDetailPage({ params }: Ctx) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 pt-6 pb-8">
-      <Link href="/pos/tables" className="inline-flex items-center gap-1 text-stone-500 text-sm mb-3">
+      <Link href="/pos" className="inline-flex items-center gap-1 text-stone-500 text-sm mb-3">
         <ChevronLeft size={16} /> Tables
       </Link>
       <TabDetailClient tab={detail} products={products} sections={sections} sale={sale} versions={versions} payments={payments} businessDate={businessDate} />

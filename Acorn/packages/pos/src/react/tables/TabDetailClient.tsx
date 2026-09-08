@@ -30,12 +30,12 @@ export type TabDetail = {
   items: TabItem[]
 }
 export type TabSale = {
-  occurred_at: string
+  occurred_at: string; business_date: string
   subtotal_usd: number; discount_usd: number; total_usd: number; tip_usd: number
   currency: 'usd' | 'lbp'; usd_lbp_rate: number | null
 } | null
 export type TabVersion = {
-  id: string; occurredAt: string
+  id: string; occurredAt: string; businessDate: string
   total: number; discount: number; tip: number; currency: string
   items: { qty: number; name: string }[]
 }
@@ -145,7 +145,7 @@ export default function TabDetailClient({
     return (
       <div className="text-center py-12">
         <p className="text-stone-400">This tab was cancelled.</p>
-        <Link href="/pos/tables" className="text-amber-800 hover:underline text-sm">Back to tables</Link>
+        <Link href="/pos" className="text-amber-800 hover:underline text-sm">Back to tables</Link>
       </div>
     )
   }
@@ -377,7 +377,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
                 <p className="text-stone-600 truncate">{p.items.map(it => `${it.qty}× ${it.name}`).join(', ') || 'No items'}</p>
                 {/* Each part is its own sale, so tip/date edit per part — acting on the right sale. */}
                 <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                  <SaleDateEditor saleId={p.id} occurredAt={p.occurredAt} label="Edit date" className="text-xs text-stone-400" />
+                  <SaleDateEditor saleId={p.id} occurredAt={p.occurredAt} businessDate={p.businessDate} label="Edit date" className="text-xs text-stone-400" />
                   <TipEditor saleId={p.id} currentTip={p.tip} className="" />
                 </div>
               </li>
@@ -419,7 +419,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
       {!showParts && tab.saleId && sale && (
         <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="text-stone-500">Date: <span className="text-stone-700">{calendar.formatSaleDate(sale.occurred_at)} · {calendar.formatSaleTime(sale.occurred_at)}</span></span>
-          <SaleDateEditor saleId={tab.saleId} occurredAt={sale.occurred_at} label="Edit" />
+          <SaleDateEditor saleId={tab.saleId} occurredAt={sale.occurred_at} businessDate={sale.business_date} label="Edit" />
         </div>
       )}
 
@@ -428,7 +428,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
 
       {versions.length > 0 && <Revisions versions={versions} />}
 
-      <Link href="/pos/tables" className="mt-4 block text-sm text-amber-800 hover:underline">Done — back to tables</Link>
+      <Link href="/pos" className="mt-4 block text-sm text-amber-800 hover:underline">Done — back to tables</Link>
     </>
   )
 }

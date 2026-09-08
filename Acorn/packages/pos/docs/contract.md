@@ -39,7 +39,8 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
 1. **A Supabase project per environment** with the three baseline migrations applied
    (`npx acorn-pos sync` copies them into `supabase/migrations/`; `supabase db push`
    applies them) and the host bootstrap migration after them (`npx acorn-pos render`
-   writes it once: the `profiles` table, the new-user trigger, the settings row).
+   writes it once, stamped after the baseline: the `profiles` table, the new-user
+   trigger, the settings row). Every host migration sorts after the baseline files.
 2. **`lib/acorn-pos.ts`** — `configureAcornPos({...})`, imported for its side effect by
    every mounted route file. Fields:
 
@@ -68,8 +69,9 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
    routes under `app/api/…` from the manifest, `public/sw.js` rendered from the template.
 7. **Environment**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
    `SUPABASE_SECRET_KEY` (server only). Deployment, branding, icons, `manifest.json`.
-8. **`tests/acorn-pos.contract.test.ts`** calling the four assertions from
-   `@acorn/pos/testing` — the CI guard that the host is still in step.
+8. **`tests/acorn-pos.contract.test.ts`** calling the five assertions from
+   `@acorn/pos/testing` — the CI guard that the host is still in step (mounts,
+   migrations and their order, the service worker, the middleware matcher, the Worker name).
 
 ## What the module owns
 

@@ -30,3 +30,29 @@ do $$ begin
     where n.nspname = 'public' and d.defaclobjtype = 'f'),
     'the default-privileges backstop on functions is recorded';
 end $$;
+
+-- Every module function, not a sample: file 3's revoke/grant list is hand-maintained, and
+-- Supabase grants EXECUTE to public on a new function by default. A 23rd function without
+-- its pair fails here by name. (Bite: comment out one pair in file 3.)
+do $$
+declare r record; v_bad text := '';
+begin
+  for r in
+    select p.oid::regprocedure as sig
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in (
+      'acorn_pos_time_zone','acorn_pos_local_date','acorn_pos_day_end','acorn_pos_business_date',
+      'acorn_pos_stamp_business_date','acorn_pos_sale_replay_verdict',
+      'record_sale','checkout_tab','pay_tab_items','sync_tab','reopen_tab',
+      'amend_sale_tip','amend_sale_date','day_expected','close_day','amend_day_close',
+      'mark_day_close_stale','clamp_tab_item_delivered',
+      'list_pos_sales','list_quick_sales','sales_revenue_cogs','top_products_by_revenue')
+  loop
+    if has_function_privilege('anon', r.sig, 'EXECUTE')
+       or has_function_privilege('authenticated', r.sig, 'EXECUTE')
+       or not has_function_privilege('service_role', r.sig, 'EXECUTE') then
+      v_bad := v_bad || ' ' || r.sig::text;
+    end if;
+  end loop;
+  assert v_bad = '', 'functions with the wrong grants:' || v_bad;
+end $$;

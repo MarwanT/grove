@@ -5,6 +5,7 @@ import { ChevronLeft, AlertTriangle } from 'lucide-react'
 import TablesBoard from '../tables/TablesBoard'
 import PosClient, { type PosProduct } from './PosClient'
 import { usePosBack } from './usePosBack'
+import { useAcornPos } from '../providers'
 import type { RefSection } from '../../core/offline'
 import type { SectionRef } from '../../core/flows'
 
@@ -27,11 +28,16 @@ export default function PosHome({
   businessDate: string
 }) {
   const [mode, setMode] = useState<'board' | 'quick'>('board')
+  const { calendar } = useAcornPos()
   usePosBack(mode === 'quick', () => setMode('board'))   // browser Back → leave quick sale
 
   // Shown on BOTH paths — a sale can be rung from the board or from quick sale, and
-  // either one invalidates a count that has already been taken.
-  const banner = todayClosed ? <DayClosedBanner /> : null
+  // either one invalidates a count that has already been taken. The still-open notice is
+  // the decided mitigation for a forgotten close: after midnight the day's trade keeps
+  // filing on yesterday's date until someone closes it, and this is the screen they see.
+  const stillOpen = businessDate !== calendar.today()
+  const banner = todayClosed ? <DayClosedBanner />
+    : stillOpen ? <DayStillOpenBanner label={calendar.formatLongDate(businessDate)} /> : null
 
   if (mode === 'quick') {
     return (
@@ -68,6 +74,15 @@ export default function PosHome({
  * counted at 9:00 would be a worse failure than a stale count — so the sale goes
  * through, and the cashier is told what it costs them: another count before they leave.
  */
+function DayStillOpenBanner({ label }: { label: string }) {
+  return (
+    <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+      <p><strong>{label} is still open.</strong> Sales keep filing on that day until it is closed — close it from Day close when the shift ends.</p>
+    </div>
+  )
+}
+
 function DayClosedBanner() {
   return (
     <div className="mb-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex items-start gap-2">

@@ -65,9 +65,10 @@ export const reviewDayCloseSchema = z.object({ reviewed: z.boolean() })
 export type ReviewDayCloseInput = z.infer<typeof reviewDayCloseSchema>
 
 /**
- * Owner-only re-count of an already-closed day. Re-reads expected from the ledger, so
- * it also repairs a close that went stale. Owner-only deliberately: letting a cashier
- * re-count their own drawer would undo the point of the control.
+ * Re-count of an already-closed day. Re-reads expected from the ledger, so it also
+ * repairs a close that went stale. A cashier may re-count within 12 hours of the close
+ * or its last re-count (`canCashierRecount`, the late-customer case); reaching back
+ * further is owner work — enforced in PATCH /api/day-closes/[id].
  */
 export const amendDayCloseSchema = z.object({
   countedUsd: z.number().nonnegative().max(1_000_000),

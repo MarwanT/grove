@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { api } from '../../core/client'
 import { AlertTriangle, Check } from 'lucide-react'
 import { formatUSD, formatLbp } from '../../core/money'
 import { useAcornPos } from '../providers'
@@ -58,20 +59,15 @@ export default function DayCloseForm({
     }
 
     setSaving(true)
-    const res = await fetch('/api/day-closes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        businessDate,
-        countedUsd: counted.usd,
-        countedLbp: counted.lbp,
-        usdLbpRate: rateNum ?? undefined,
-        note: note.trim() || undefined,
-      }),
+    const res = await api.dayCloses.create({
+      businessDate,
+      countedUsd: counted.usd,
+      countedLbp: counted.lbp,
+      usdLbpRate: rateNum ?? undefined,
+      note: note.trim() || undefined,
     })
-    const json = await res.json().catch(() => ({}))
     if (!res.ok) {
-      setError(json.error ?? 'Could not close the day.')
+      setError(res.error || 'Could not close the day.')
       setSaving(false)
       return
     }

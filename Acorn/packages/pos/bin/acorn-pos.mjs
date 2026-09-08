@@ -12,7 +12,7 @@
  *       renders assets/sw.js into public/sw.js. The two render values default to what
  *       lib/acorn-pos.ts declares (read textually: brand.swCacheName and paths.home).
  *
- *   acorn-pos render [--app-name DoubleJ] [--slug doublej] [--env-prefix DOUBLEJ]
+ *   acorn-pos render [--app-name DoubleJ] [--slug doublej] [--env-prefix DOUBLEJ] [--tag-prefix doublej-v]
  *                    [--prod-ref X] [--dev-ref Y] [--time-zone Asia/Beirut] [--mode explicit]
  *       Renders the host templates: scripts/* (always rewritten — they are artifacts,
  *       customised through env), and, only when absent, lib/acorn-pos.ts,
@@ -137,6 +137,7 @@ function render() {
     __PROD_REF__: flags['prod-ref'] ?? 'TODO_PROD_REF', __DEV_REF__: flags['dev-ref'] ?? 'TODO_DEV_REF',
     __TIME_ZONE__: v.timeZone, __BUSINESS_DAY_MODE__: v.mode,
     __HOST_DIR__: HOST, __HOME__: process.env.HOME ?? '~',
+    __TAG_PREFIX__: flags['tag-prefix'] ?? `${v.slug}-v`,
   }
   const fill = (text) => Object.entries(vars).reduce((t, [k, val]) => t.replaceAll(k, val), text)
   const tpl = join(PKG, 'templates')
@@ -151,13 +152,18 @@ function render() {
     write(`scripts/${name}`, `scripts/${fill(name)}`, { always: true })
   }
   write('lib/acorn-pos.example.ts', 'lib/acorn-pos.ts', { always: false })
+  write('wrangler.jsonc', 'wrangler.jsonc', { always: false })
   write('public/manifest.json', 'public/manifest.json', { always: false })
   write('public/_headers', 'public/_headers', { always: false })
   const migDir = join(HOST, 'supabase', 'migrations')
   const hasBootstrap = existsSync(migDir) && readdirSync(migDir).some(n => n.endsWith('_host_bootstrap.sql'))
   if (hasBootstrap) console.log('kept     supabase/migrations/*_host_bootstrap.sql  (exists — host-owned)')
   else {
-    const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+    // After the baseline, whatever the clock says: the bootstrap writes the settings row
+    // the baseline creates, and Supabase applies migrations in filename order.
+    const latest = readdirSync(join(PKG, 'supabase', 'migrations')).filter(n => n.endsWith('.sql')).sort().at(-1).slice(0, 14)
+    const now = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+    const stamp = now > latest ? now : String(BigInt(latest) + 1n)
     write('supabase/host-bootstrap.sql', `supabase/migrations/${stamp}_host_bootstrap.sql`, { always: true })
   }
   if (vars.__PROD_REF__.startsWith('TODO_') || vars.__DEV_REF__.startsWith('TODO_')) {

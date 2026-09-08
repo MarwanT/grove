@@ -2,7 +2,7 @@ import type { ServerTab } from '../tabs/serverTab'
 import { attemptGate, GATE_FAIL_CLOSED_MSG, UNSYNCED_LOCAL_MSG } from './attemptGate'
 import type { CreateMenuSectionInput, UpdateMenuSectionInput } from '../menu/schema'
 import type { CreateProductInput, UpdateProductInput } from '../products/schema'
-import type { RecordSaleInput, AmendDayCloseInput } from '../ledger/schema'
+import type { RecordSaleInput, CloseDayInput, AmendDayCloseInput } from '../ledger/schema'
 import type {
   OpenTabInput, UpdateTabInput, AddTabItemInput, UpdateTabItemInput, CheckoutTabInput,
   PayTabItemsInput,
@@ -144,6 +144,7 @@ export const api = {
     amendDate: (id: string, occurredAt: string)     => patchJson<{ ok: true }>(`/api/sales/${id}/date`, { occurredAt }),
   },
   dayCloses: {
+    create: (body: CloseDayInput)                  => postJson<{ ok: true; dayCloseId: string }>('/api/day-closes', body),
     review: (id: string, reviewed: boolean) => patchJson<{ ok: true }>(`/api/day-closes/${id}`, { reviewed }),
     amend:  (id: string, body: AmendDayCloseInput) => patchJson<{ ok: true; dayCloseId: string }>(`/api/day-closes/${id}`, body),
   },

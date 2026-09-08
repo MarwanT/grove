@@ -26,8 +26,8 @@ belongs in the file; `--check` compares bytes.
 | `npx acorn-pos mount` | writes missing files; refuses to overwrite a drifted one without `--force`; names unknown files |
 | `npx acorn-pos mount --check` | exit 1 on a missing, drifted or unknown file. *Unknown* = a `route.ts` under `app/api/{tabs,sales,day-closes,menu-sections,products}` that the manifest does not list |
 | `npx acorn-pos sync` | copies `supabase/migrations/*.sql` byte for byte and renders `assets/sw.js` → `public/sw.js` (`__ACORN_SW_CACHE__` ← `brand.swCacheName`, `__ACORN_SW_SHELL__` ← `paths.home`, both read textually from `lib/acorn-pos.ts` or passed as `--sw-cache` / `--shell`) |
-| `npx acorn-pos sync --check` | exit 1 on a missing or differing copy |
-| `npx acorn-pos render [--prod-ref X --dev-ref Y …]` | renders `templates/` (see `docs/contract.md` and the CLI header) |
+| `npx acorn-pos sync --check` | exit 1 on a missing or differing copy, or a host migration that sorts before the baseline |
+| `npx acorn-pos render [--prod-ref X --dev-ref Y --tag-prefix doublej-v …]` | renders `templates/`: scripts always, `lib/acorn-pos.ts`, `wrangler.jsonc`, `public/manifest.json`, `public/_headers` and the host bootstrap migration only when absent; the bootstrap is stamped after the last baseline file whatever the clock says (see the CLI header) |
 
 The CLI runs the package's TypeScript under Node's type stripping (Node ≥ 22.6; the
 `bin/ts-resolve-hooks.mjs` hook resolves the extension-less imports), so the checks in
@@ -36,10 +36,15 @@ The CLI runs the package's TypeScript under Node's type stripping (Node ≥ 22.6
 ## The contract test
 
 ```ts
-import { assertHostMounts, assertMigrationsSynced, assertServiceWorkerSynced, assertMiddlewareMatcher } from '@acorn/pos/testing'
+import { assertHostMounts, assertMigrationsSynced, assertServiceWorkerSynced, assertMiddlewareMatcher, assertWorkerName } from '@acorn/pos/testing'
 ```
 
-Each throws with the full list of problems. `assertMiddlewareMatcher` reads the literal
+Each throws with the full list of problems. `assertMigrationsSynced` also refuses a host
+migration that sorts before the last baseline file (Supabase applies them in filename
+order, and the host bootstrap writes the settings row the baseline creates).
+`assertWorkerName` checks `wrangler.jsonc`'s `name` (and the self-reference service)
+equal `brand.swCacheName` — a host started from another host's file would otherwise deploy
+over that host's live Worker. `assertMiddlewareMatcher` reads the literal
 `matcher: [ … ]` from `middleware.ts` and compares it to `MIDDLEWARE_MATCHER` — Next
 needs the literal, the module needs to know it did not drift. DoubleJ's copy is
 `DoubleJ/tests/acorn-pos.contract.test.ts`.

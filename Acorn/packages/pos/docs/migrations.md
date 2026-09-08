@@ -82,7 +82,7 @@ commit that touches SQL and record the result in the commit message.
 | # | Proves |
 |---|---|
 | 01 | the shape after two applies: 22 functions, one overload each; RLS on nine tables, zero policies; the four triggers |
-| 02 | `anon`/`authenticated` cannot execute or read; `service_role` can; the default-ACL backstop exists |
+| 02 | `anon`/`authenticated` cannot execute any of the 22 functions (enumerated by name through `has_function_privilege`) or read a row; `service_role` can; the default-ACL backstop exists |
 | 03 | idempotent replay: one row, one revenue row, the id returned; ledger rows copy the sale's date |
 | 04 | checkout → reopen → the same id raises `SALE_SUPERSEDED`; the verdict function; the tab stays open |
 | 05 | `TAB_CHANGED` on a stale, re-quantified or id-less line set; the live set passes |

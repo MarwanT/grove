@@ -14,3 +14,8 @@ One line per item, plus why. Not fixed inline — we decide together what moves 
 - DoubleJ's `scripts/*` carry `TODO_PROD_REF` / `TODO_DEV_REF` until Stage 2 re-renders them with the project refs; they refuse to run until then.
 - The Stage 1 plan counted 21 baseline functions; there are 22 (the two pure helpers live in file 1). Proof 01 pins 22.
 - `next build` type-checks `src/testing/*` through the host's tsconfig; it is plain Node code, but if a future check needs a Node-only API not in the host's `lib`, the host's build will see it.
+- `checkoutTab` / `payTabItems` / the sync route map every unrecognised Postgres error to 500, so a deterministic refusal (a `23503` when an offline tab references a product deleted server-side) becomes an eternal retry; `recordSale` has the full code-keyed partition. Byte-identical to Mallool; inherited (review round 1).
+- The middleware and `requireSession` fail open during a Supabase auth outage so an offline till is not bounced to `/login`; pages re-check nothing. Deliberate and inherited (review round 1).
+- `api/tabs/checkout.ts` and `api/tabs/by-id.ts` omit `{ invalidId }` while their siblings have it — as Mallool (review round 1).
+- `columnCostPort` fetches the whole products table on every sale with no limit; fine at a restaurant's catalogue size, noted for a host with thousands of SKUs (review round 1).
+- Explicit mode: backdating a checkout forward to the calendar "today" while yesterday is still open still files the sale on the open day, despite the "Backdating to …" label; neighbour of the SaleDateEditor line above (review round 1).

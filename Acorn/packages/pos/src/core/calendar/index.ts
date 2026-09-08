@@ -83,7 +83,7 @@ export function createBusinessCalendar(timeZone: string): BusinessCalendar {
       return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone })
     },
     formatLongDate: (day) =>
-      new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', timeZone }),
+      new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', timeZone }),
     formatSaleDate: (iso) =>
       new Date(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone }),
     formatSaleTime: (iso) =>

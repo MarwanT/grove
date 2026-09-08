@@ -24,7 +24,9 @@ export default async function DayClosePage() {
     dayExpected(supabase, today),
     getDayClose(supabase, today),
     listDayCloses(supabase, 14),
-    supabase.from('tabs').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    // The same scope close_day enforces: a tab from this day or earlier. A later day's tab
+    // cannot have contributed to this drawer.
+    supabase.from('tabs').select('id', { count: 'exact', head: true }).eq('status', 'open').lte('business_date', today),
     currentRole(),
   ])
   // This page only ever shows today's close, and a cashier may re-count today — the

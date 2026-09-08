@@ -363,7 +363,7 @@ export async function reopenTab(sb: SB, tabId: string): Promise<void> {
 }
 
 export type TabVersion = {
-  id: string; occurredAt: string
+  id: string; occurredAt: string; businessDate: string
   total: number; discount: number; tip: number; currency: string
   items: { qty: number; name: string }[]
 }
@@ -390,7 +390,7 @@ export async function listTabSales(
 ): Promise<{ versions: TabVersion[]; payments: TabVersion[] }> {
   const { data, error } = await sb
     .from('sales')
-    .select('id, occurred_at, superseded_at, total_usd, discount_usd, tip_usd, currency, sale_lines(qty, label, product:products(name))')
+    .select('id, occurred_at, business_date, superseded_at, total_usd, discount_usd, tip_usd, currency, sale_lines(qty, label, product:products(name))')
     .eq('tab_id', tabId)
     .order('occurred_at', { ascending: true })
   if (error) throw error
@@ -398,7 +398,7 @@ export async function listTabSales(
   const rows = (data ?? []) as any[]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const toVersion = (s: any): TabVersion => ({
-    id: s.id, occurredAt: s.occurred_at,
+    id: s.id, occurredAt: s.occurred_at, businessDate: s.business_date,
     total: Number(s.total_usd), discount: Number(s.discount_usd), tip: Number(s.tip_usd), currency: s.currency,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     items: ((s.sale_lines ?? []) as any[]).map(l => ({ qty: Number(l.qty), name: l.product?.name ?? l.label ?? 'Custom item' })),

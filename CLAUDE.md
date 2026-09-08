@@ -1,0 +1,236 @@
+# Grove — Acorn and its deployments
+
+## What this is
+
+Grove is the workspace for Marwan's own software products. It holds two subprojects:
+
+- **Acorn** — a platform of modules that integrate together. The first module is
+  **Acorn POS**, extracted from the POS built inside the Mallool app.
+- **DoubleJ** — a restaurant owned by a friend of Marwan's. A separate app that
+  integrates Acorn POS with a restaurant menu. It is the first external deployment
+  and the **current priority**: DoubleJ's POS in daily use comes first.
+
+A third project lives outside Grove and is central to both:
+
+- **Mallool** — the artisan bakery and café app, in production at
+  `https://acorn.mallool.com`. Repo: `/Users/marwantutunji/Workspace/Client/Mallool`
+  (app code in `MalloolApp/`). It is the **source** of the POS. From Grove it is
+  **read-only**: never edit, commit, or touch its databases from here. Eventually
+  Mallool consumes Acorn POS as a module and must behave exactly as it does today.
+
+## Status (2026-09-08)
+
+Plan approved 2026-09-08: `docs/acorn-pos-extraction-plan-2026-09-08.md`. Stage 0 done:
+repository, npm workspaces, docs snapshot, this file. `Acorn/packages/pos` and `DoubleJ/`
+hold stubs only until Stage 1.
+
+Next step: Stages 1 and 2 run as **one pass** on Marwan's explicit go, starting with the
+packaging spike (plan §5.1 step 1.0). Stage 3 (Mallool) is planned only. Update this file
+as decisions land.
+
+## Layout
+
+```
+Grove/
+├── CLAUDE.md               # This file. Read by every session started here.
+├── package.json            # npm workspaces root. The ONLY package-lock.json lives here.
+├── .nvmrc                  # Node 22.
+├── docs/                   # Dated documents (YYYY-MM-DD). Prompts, plans, contracts.
+│   └── mallool/            # Verbatim snapshot of Mallool's POS docs at v0.2.0 (02f8a6d).
+├── Acorn/                  # The module platform. README, REVIEW-LOG.md, DEBT.md.
+│   └── packages/pos/       # @acorn/pos. Stub until Stage 1.
+└── DoubleJ/                # The restaurant host app (package `doublej`). Stub until Stages 1–2.
+                            # README (env conventions), REVIEW-LOG.md, DEBT.md, .env.example.
+```
+
+Git: one repository at the Grove root. Branches `main` (released) and `development`
+(integration); feature branches off `development`; `--no-ff` merges. Tags are prefixed per
+release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
+
+## Roles and boundaries
+
+- **Acorn POS is a module, not an app.** Acorn POS = tabs + quick sale + sales + ledger +
+  day-close + menu catalog + money. Customers, demand (pre-orders), inventory, production
+  and the cost model are host concerns; the inventory and cost seams are ports.
+- **Module contract** (summary; full text in the plan §3.4, then
+  `Acorn/packages/pos/docs/contract.md`). The module exports: pages (Server Components),
+  API route-handler modules, React providers and components, the `core` (domain services,
+  the offline engine, the client API, pure flows), `authedRoute` and role guards, Supabase
+  client factories, a middleware helper and matcher, the route manifest, host test helpers,
+  baseline migrations plus the `acorn-pos mount|sync --check` CLI, a service-worker
+  template, and host templates (bootstrap SQL, scripts, manifest). A host provides: its
+  Supabase project and auth configuration, the `profiles` bootstrap, an `AcornPosConfig`
+  (`brand`, `timeZone`, `currencies`, `paths`, `auth.rolesSource`, `ports.cost`, optional
+  `ports.stock`), the generated mount files, its root layout, shell and nav,
+  `manifest.json`, icons and the synced `sw.js`, deploy, backup and release scripts, and
+  optionally host migrations that extend module tables (columns, triggers) and a
+  `record_handover` wrapper.
+- **Four layers inside `@acorn/pos`, one direction:** `core` (no React, no Next) →
+  `server` → `react` → `pages`. Every invariant gate lives in `core`. Ports are parameters
+  of core services; only the server layer reads the config singleton. Hosts may integrate
+  at any level — full mount, components in their own pages, headless over `core`, or
+  data-only. The headless surfaces are exported and documented but not promised stable
+  until a second UI consumer exists.
+- **Hosts own auth, deployment, and branding.** DoubleJ and Mallool are hosts.
+- **Bakery-only concerns stay in Mallool**: production, recipes, flour compositions,
+  ingredient costing, bake scheduling, the sheet migration, demand and pre-orders,
+  customers and subscriptions, supplier receipts.
+- **Tie-breaker for every design call**: the path that gets DoubleJ live soonest
+  without making the module extraction or the Mallool re-integration harder. When
+  those conflict, surface the conflict rather than picking silently.
+
+## Where Mallool's knowledge lives (read by absolute path; nothing auto-loads)
+
+- `/Users/marwantutunji/Workspace/Client/Mallool/CLAUDE.md`
+- `/Users/marwantutunji/Workspace/Client/Mallool/docs/`, in particular
+  `architecture-modularity-2026-07-15.md`, `pos-tabs-invariants-2026-09-01.md`,
+  `tab-delivery-2026-08-25.md`, `day-close-2026-08-07.md`, `rbac-2026-08-10.md`,
+  `auth-and-roles-2026-08-06.md`, `order-reservations-2026-07-21.md`
+- A verbatim snapshot of those docs, plus `assessment-2026-07-14.md` and Mallool's app
+  README, taken at v0.2.0 (`02f8a6d`), is in `docs/mallool/`. The live copies in Mallool
+  win on conflict; `docs/mallool/README.md` names two stale status headers.
+- Mallool's Claude memory:
+  `/Users/marwantutunji/.claude/projects/-Users-marwantutunji-Workspace-Client-Mallool/memory/`
+  (start with `MEMORY.md`). Facts that Acorn or DoubleJ depend on are copied into
+  Grove's `docs/` or into this file, so cold sessions here never need to guess. The
+  harvest (carried over / left behind, with reasons) is in the plan §3.6.
+
+## Stack (confirmed against Mallool at v0.2.0)
+
+- Next.js 16.2.12 (pinned) App Router, React 19.2.4, TypeScript 5, Tailwind v4 (no config
+  file; `@import "tailwindcss"` in `globals.css`), zod 4, `lucide-react`.
+- Offline: `idb` 8 over IndexedDB plus a hand-rolled service worker. No Dexie, no
+  Serwist (older notes say otherwise; the code disagrees).
+- Tests: vitest 3 in the Node environment with `fake-indexeddb`. No DOM or component
+  test infrastructure, no E2E. ESLint 9 flat config with boundary rules pinned by a test
+  that reads the computed config.
+- Supabase: Postgres, auth, RLS. New-style publishable/secret keys; env var names
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`.
+  Every data call goes through the secret-key server client; RLS is enabled with zero
+  policies; authorization is TypeScript at `authedRoute`/`requireRole`. Under that client
+  `auth.uid()` is null and policies are skipped — actor ids are explicit parameters.
+- Migrations via the Supabase CLI, `<YYYYMMDDHHMMSS>_name.sql`, `supabase db push`. Each
+  host has its own Supabase project with a dev/prod split: `.env.development` and
+  `.env.production` hold the project wiring **including the per-environment
+  `SUPABASE_SECRET_KEY`**; `.env.local` holds tooling secrets only (`SUPABASE_ACCESS_TOKEN`,
+  `SUPABASE_DB_PASSWORD`) because it loads in both environments and overrides both.
+  Three runtimes: `next dev` reads `.env.development`; a deployed Worker gets
+  `NEXT_PUBLIC_*` baked from `.env.production` at build and secrets from
+  `wrangler secret put`; `npm run preview` reads `.dev.vars`. Each host's `next.config.ts`
+  fails the build if the URL points at the wrong project ref.
+- Deploy: Cloudflare Workers via `@opennextjs/cloudflare`, one Worker per host. The auth
+  guard is an edge `middleware.ts`; Next's `proxy.ts` is Node-only and OpenNext cannot
+  deploy it.
+- Packaging: npm 11 workspaces, Node 22. `@acorn/pos` is TypeScript source consumed
+  through `transpilePackages`; no `@/` alias inside the package; `next`, `react`,
+  `@supabase/*` and `zod` are peer dependencies; each host sets `outputFileTracingRoot`
+  to the Grove root. `recharts` was unused in Mallool and is dropped.
+- Roles: `owner` and `cashier`, in a host-owned `profiles` table (default `cashier`).
+  Public signup disabled; accounts are invited from the Supabase dashboard; the first
+  owner is promoted by SQL.
+
+## Conventions (carried from Mallool; apply in every subproject)
+
+- **Back up before ANY database change.** Before a migration or a data-mutating
+  script on a live database, dump the whole database to a timestamped, gitignored
+  backup and confirm it logged `SUCCESS` with a non-trivial size. DoubleJ needs its own
+  backup script before its first migration on a live database. Backups hold business
+  data; never commit them.
+- **Release order** (from Mallool's `release.sh`): tests → `wrangler whoami` → the linked
+  Supabase ref is prod → dump → migrate → `--no-ff` merge to `main` → tag → deploy →
+  push only if the deploy succeeded. Database before app, always.
+- **Workflow: INVESTIGATE → PLAN → approval → IMPLEMENT.** No code before approval.
+- **Plans** carry a full disposition table (every item gets a row, deferrals
+  included), a "Challenge points" self-audit (each judgment call with its
+  alternative, recommendation, and cost), and test-infrastructure honesty (never
+  promise a test the repo cannot run; name each test's bite-check).
+- **Commits**: small and logical, imperative subject, no `Co-Authored-By` footer.
+  **Never push without being asked.**
+- **Merges** into the integration branch are always `--no-ff`, never a fast-forward.
+- **Review rounds**: one line per round appended to the subproject's `REVIEW-LOG.md`
+  (`Round N | what was reviewed | major: X | medium: Y | minor: Z`), reported verbatim.
+  Never advise when to stop reviewing or comment on trends. Out-of-scope observations
+  go one line each into the subproject's `DEBT.md` with a reason, never fixed inline.
+- **Docs** in `docs/` are dated and superseded, never deleted. `REVIEW-LOG.md` and
+  `DEBT.md` live undated at each subproject root.
+- **Terminology**: "order" is the parent; "item" is one line of it. Use these in chat
+  and UI copy. Do not rename code identifiers to match.
+- **Currency**: USD canonical, LBP optional per host, the rate captured per row, and a
+  per-currency drawer reconciliation at day-close (each currency in its own units; never
+  reconcile through a USD total). Acorn POS stays currency-aware.
+- **Postgres**: never rebuild a live function from a partial read — take
+  `pg_get_functiondef`, read it whole, diff before and after. `revoke execute` must name
+  `PUBLIC` and re-grant `service_role` in the same statement. Module migrations carry the
+  `_acorn_pos_` infix and are never edited in a host; hosts add later-timestamped
+  migrations with `supabase migration new` and extend module tables with columns and
+  triggers, never by replacing module functions.
+- **Service worker**: the dev flag is `/sw.js?dev=1`, never a hostname check; bump the
+  cache name with any SW logic change. A dev port change must be mirrored into the
+  Supabase project's Site URL and redirect allow-list.
+- **Host tests**: `npx acorn-pos mount --check && npx acorn-pos sync --check` run in
+  every host's test suite.
+- **How Marwan works**: he is a software-fluent collaborator who makes the
+  architectural calls himself. Present options with tradeoffs. Push back on his ideas;
+  he has asked for it explicitly. When he reaffirms a decision after pushback, it is
+  decided.
+
+## POS invariants to preserve
+
+The POS is tabs plus quick sale, checkout through `record_sale` into a ledger, a bill
+view and sales history, and an end-of-day close with per-currency drawer reconciliation.
+There are **no customer receipts**; Mallool's `/receipts` are supplier purchase bills and
+stay in Mallool. Offline-first: an IndexedDB outbox and tab store, client-minted sale ids
+as idempotency keys, a durable payment-attempt lock, and **one device, one seller**. The
+invariants are written up in `docs/mallool/pos-tabs-invariants-2026-09-01.md` (and, from
+Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
+`docs/mallool/day-close-2026-08-07.md`.
+
+## Out of scope for now
+
+- Acorn modules other than POS. A standalone Ledger module splits out only when a second
+  writer family appears (Mallool's expenses).
+- The Mallool re-integration. It is planned as the last stage, not executed from Grove.
+- A second concurrent till, kitchen screen or runner's phone: that needs a real sync
+  engine the module does not have.
+- Restaurant features the bakery POS lacks (table or seat service, modifiers, kitchen
+  tickets, VAT, tips handling beyond what exists, split bills beyond split-by-items,
+  card payments). Listed in the plan §8 for the conversation with the DoubleJ owner,
+  not built yet.
+- There is no Discord helper anywhere; the mention in Mallool's `CLAUDE.md` is stale.
+
+## Decided (2026-09-08)
+
+- Sequencing: extract through DoubleJ — Stages 1 and 2 are one pass; Mallool last.
+- Git topology: one repo at the Grove root, npm workspaces.
+- Module boundary: tabs + sales + ledger + day-close + menu catalog + money; ports for
+  cost and stock; the order-handover path is a Mallool wrapper around the module's
+  `record_sale`.
+- Inventory: a port (host triggers on module tables in SQL; an optional `StockPort` in
+  TypeScript), not part of the module.
+- Schema: a fresh idempotent baseline owned by the module; Mallool's 68 migrations are
+  history, not a build script.
+- UI and logic decoupled: four layers, gates in `core`, four integration levels.
+
+## Open decisions
+
+- How Mallool consumes `@acorn/pos` at Stage 3: a vendored `npm pack` tarball
+  (recommended), Mallool joining the workspace, or GitHub Packages. npm cannot install a
+  git dependency from a subdirectory.
+- DoubleJ currency: USD and LBP assumed until the owner answers.
+- Whether DoubleJ needs a second device at launch, and whether it trades past midnight
+  (the business date is the local calendar date).
+- Name check: Acorn is the software brand; `acorn.mallool.com` is Mallool's deployment
+  of it. Confirm, or rename the Mallool domain later.
+- The remaining open questions are in the plan §9.
+
+## How to work here
+
+- Start sessions in `Grove/`. Add `--add-dir /Users/marwantutunji/Workspace/Client/Mallool`
+  when the task reads Mallool. Grove must never hold Mallool's project refs or database
+  URLs in any file.
+- `npm install` and `npm test` at the root fan out to the workspaces. Run subproject
+  commands from the subproject directory: `cd DoubleJ` (dev server on port **8889**),
+  `cd Acorn/packages/pos && npm test` for the module.
+- Steps that create external resources or need credentials (Supabase project,
+  Cloudflare Worker, secrets, DNS, the DoubleJ owner's accounts) are always MANUAL,
+  written out for Marwan to do. Never attempt them.

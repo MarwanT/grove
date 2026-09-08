@@ -35,6 +35,7 @@ Grove/
 ├── CLAUDE.md               # This file. Read by every session started here.
 ├── package.json            # npm workspaces root. The ONLY package-lock.json lives here.
 ├── .nvmrc                  # Node 22.
+├── .claude/agents/         # code-reviewer, Explore (copied from Mallool; committed here).
 ├── docs/                   # Dated documents (YYYY-MM-DD). Prompts, plans, contracts.
 │   └── mallool/            # Verbatim snapshot of Mallool's POS docs at v0.2.0 (02f8a6d).
 ├── Acorn/                  # The module platform. README, REVIEW-LOG.md, DEBT.md.
@@ -201,7 +202,7 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
 ## Decided (2026-09-08)
 
 - Sequencing: extract through DoubleJ — Stages 1 and 2 are one pass; Mallool last.
-- Git topology: one repo at the Grove root, npm workspaces.
+- Git topology: one repo at the Grove root, npm workspaces. `.claude/agents/` is committed.
 - Module boundary: tabs + sales + ledger + day-close + menu catalog + money; ports for
   cost and stock; the order-handover path is a Mallool wrapper around the module's
   `record_sale`.
@@ -209,19 +210,34 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
   TypeScript), not part of the module.
 - Schema: a fresh idempotent baseline owned by the module; Mallool's 68 migrations are
   history, not a build script.
-- UI and logic decoupled: four layers, gates in `core`, four integration levels.
+- UI and logic decoupled: four layers, gates in `core`, four integration levels. The
+  layering is enforced from Stage 1; a designed headless API waits for a second UI consumer.
+- DoubleJ launches on **one device**. A second till or kitchen screen is a possible future
+  feature and needs a real sync engine; the one-device boundary stays.
+- DoubleJ currencies: **USD and LBP**. Payment methods: **cash only**.
+- Cashier powers: Mallool's posture (a cashier may reopen a tab and amend tips; sale-date
+  edits are owner-only).
+- Accounts: the Supabase projects and the Cloudflare Worker live under Marwan's accounts;
+  he pays and recharges the owner.
+- Name: Acorn is the software brand; `acorn.mallool.com` is Mallool's deployment of it.
 
 ## Open decisions
 
+- **Business day past midnight.** DoubleJ trades past midnight, so the calendar-date rule
+  breaks. Recommendation: a per-host cutover hour in `acorn_pos_settings` (for example
+  04:00), so a sale at 01:30 belongs to the previous business date with no button pressed,
+  and the day-close screen defaults to the business date still open. Alternative: an
+  explicit open/close state driven by the close button. Stage 1 work either way; Marwan to
+  confirm the approach.
 - How Mallool consumes `@acorn/pos` at Stage 3: a vendored `npm pack` tarball
-  (recommended), Mallool joining the workspace, or GitHub Packages. npm cannot install a
-  git dependency from a subdirectory.
-- DoubleJ currency: USD and LBP assumed until the owner answers.
-- Whether DoubleJ needs a second device at launch, and whether it trades past midnight
-  (the business date is the local calendar date).
-- Name check: Acorn is the software brand; `acorn.mallool.com` is Mallool's deployment
-  of it. Confirm, or rename the Mallool domain later.
-- The remaining open questions are in the plan §9.
+  (recommended), Mallool joining the workspace, or GitHub Packages. Decided at Stage 3.
+- DoubleJ's app URL (a `workers.dev` address until a custom domain is wanted) and the
+  sending domain for auth email (a domain Marwan or the owner controls, verified in
+  Resend; SMTP must exist before the Supabase email templates can be set).
+- Tax and service charge: assumed all-inclusive menu prices with no VAT or service line at
+  launch; confirm with the owner.
+- Brand assets: display name, a square logo (192 and 512 px), an accent colour.
+  Placeholders are fine — icons can change later, the manifest `id` cannot.
 
 ## How to work here
 

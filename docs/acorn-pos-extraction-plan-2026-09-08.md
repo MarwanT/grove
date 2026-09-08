@@ -564,3 +564,24 @@ For the DoubleJ owner conversation. Not a build list.
 12. **Committing `.claude/agents/` in Grove** (Mallool ignores `.claude/` entirely) — fine?
 13. **Plan-file name**: the prompt asks for `docs/acorn-pos-extraction-plan-2026-09-08.md`; the approval date may differ. Keep the 09-08 name (assumed).
 14. **Decoupling depth**: is "layering enforced, gates in core, surface documented, stability promised later" enough for v0.1, or do you want a designed headless API (L3) as a Stage 1 deliverable? Assumed: the former.
+
+---
+
+## Addendum — answers to the open questions (2026-09-08)
+
+| # | Marwan's answer | Effect on the plan |
+|---|---|---|
+| 1 | Explanation requested | Decision deferred to Stage 3 as planned |
+| 2 | A second device: maybe in the future | Launch on one device; the one-device boundary stays; a sync engine is a future feature, not part of Stages 1–2 |
+| 3 | USD and LBP | DoubleJ config `currencies.secondary = lbp` |
+| 4 | Trades past midnight; a manual close was suggested | Stage 1 gains a business-day cutover; recommended design recorded in `CLAUDE.md` Open decisions, approach to be confirmed |
+| 5 | Marwan's accounts; he recharges the owner | MANUAL steps stay with Marwan |
+| 6 | Explanation requested | Open: app URL and the auth-email sending domain |
+| 7 | Explanation requested | Assumed all-inclusive prices, no VAT or service line; confirm with the owner |
+| 8 | Cash only | No payment-method work |
+| 9 | Explanation requested | Placeholders acceptable until assets exist |
+| 10 | Keep Mallool's posture | No role-gate changes for DoubleJ |
+| 11 | Acorn is the brand | Name check closed |
+| 12 | Copy and commit the agents | Done in Stage 0 |
+| 13 | Fine | — |
+| 14 | Yes | Layering enforced and gates in core at Stage 1; headless API later |

@@ -6,8 +6,8 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
 /**
  * Host-side tests: the Acorn POS contract checks (mount manifest, migrations, service
- * worker, middleware matcher) and any host-only logic. `passWithNoTests` covers the
- * window before the contract test lands (Stage 1 commit 15).
+ * worker, middleware matcher) and any host-only logic. `passWithNoTests` keeps the
+ * suite green if every host test is ever removed.
  */
 export default defineConfig({
   test: {
@@ -16,6 +16,11 @@ export default defineConfig({
     passWithNoTests: true,
   },
   resolve: {
-    alias: { '@': rootDir },
+    alias: {
+      '@': rootDir,
+      // The real package throws outside a Server Components runtime; the contract test
+      // imports lib/acorn-pos only for its brand and paths.
+      'server-only': path.join(rootDir, 'tests/stubs/server-only.ts'),
+    },
   },
 })

@@ -270,7 +270,7 @@ export async function closeDay(
   })
   if (error) {
     // Open tabs, a missing rate, and the missing-note constraint are all user-fixable.
-    const userFixable = /open tab|rate is required|variance_needs_note|already closed/i.test(error.message)
+    const userFixable = /open tab|rate is required|variance_needs_note|already closed|future date|still open/i.test(error.message)
     throw new LedgerServiceError(
       /variance_needs_note/i.test(error.message)
         ? "The drawer doesn't balance — add a note explaining the difference."

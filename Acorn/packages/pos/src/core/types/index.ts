@@ -1,6 +1,6 @@
-// Database types for the POS tables. Hand-maintained until the module ships generated
-// types for its own baseline (Stage 1); `tabs` / `tab_items` are still read through
-// `as any` casts (inherited debt).
+// Database types for the module's nine tables — hand-maintained to mirror
+// supabase/migrations/20260909000001_acorn_pos_baseline_tables.sql. `tabs` / `tab_items`
+// are still read through `as any` casts in places (inherited debt, Acorn/DEBT.md).
 
 // Standard Supabase JSON type — used for jsonb columns so postgrest's insert
 // typing resolves (a concrete object type on a jsonb column collapses to never).
@@ -11,10 +11,20 @@ export type AppRoleName = 'owner' | 'cashier'
 import type { Currency } from '../config'
 export type ReceiptCurrency = Currency
 export type LedgerDirection = 'in' | 'out'
+/** Which path rang a sale: the counter, a table (checkout or split payment), or a host's own path. */
+export type SaleChannel = 'quick' | 'tab' | 'external'
+export type BusinessDayMode = 'calendar' | 'explicit'
 
 export interface Database {
   public: {
     Tables: {
+      /** One row (id = 1): the module's runtime state. Written by the host bootstrap and by
+       *  the stamp trigger / close_day (open_business_date); the app never writes it directly. */
+      acorn_pos_settings: {
+        Row:    { id: 1; time_zone: string; business_day_mode: BusinessDayMode; open_business_date: string | null; updated_at: string }
+        Insert: { id: 1; time_zone?: string; business_day_mode?: BusinessDayMode; open_business_date?: string | null }
+        Update: { time_zone?: string; business_day_mode?: BusinessDayMode; open_business_date?: string | null }
+      }
       menu_sections: {
         Row: { id: string; code: number; name: string; sort_order: number; archived_at: string | null; created_at: string }
         // `code` defaults to nextval('menu_sections_code_seq').
@@ -47,17 +57,45 @@ export interface Database {
       sales: {
         Row: {
           id: string; occurred_at: string
+          /** Stamped once at insert (the business-day trigger); never re-derived. */
+          business_date: string; channel: SaleChannel
           currency: ReceiptCurrency; usd_lbp_rate: number | null
           subtotal_usd: number; discount_usd: number; total_usd: number; tip_usd: number
+          tab_id: string | null; superseded_at: string | null
           note: string | null; created_at: string
         }
         Insert: {
           id: string; occurred_at?: string
+          business_date?: string; channel?: SaleChannel
           currency: ReceiptCurrency; usd_lbp_rate?: number | null
           subtotal_usd?: number; discount_usd?: number; total_usd: number; tip_usd?: number
-          note?: string | null
+          tab_id?: string | null; note?: string | null
         }
         Update: { note?: string | null }
+      }
+      tabs: {
+        Row: {
+          id: string; label: string; status: 'open' | 'closed' | 'void'; note: string | null
+          sale_id: string | null; opened_at: string; closed_at: string | null
+          business_date: string; created_at: string | null
+        }
+        // business_date is stamped by the trigger when omitted.
+        Insert: {
+          id?: string; label: string; status?: 'open' | 'closed' | 'void'; note?: string | null
+          sale_id?: string | null; opened_at?: string; closed_at?: string | null; business_date?: string
+        }
+        Update: { label?: string; status?: 'open' | 'closed' | 'void'; note?: string | null; sale_id?: string | null; closed_at?: string | null }
+      }
+      tab_items: {
+        Row: {
+          id: string; tab_id: string; product_id: string | null; label: string | null
+          qty: number; unit_price_usd: number | null; delivered_qty: number; created_at: string | null
+        }
+        Insert: {
+          id?: string; tab_id: string; product_id?: string | null; label?: string | null
+          qty: number; unit_price_usd?: number | null; delivered_qty?: number
+        }
+        Update: { qty?: number; unit_price_usd?: number | null; label?: string | null; delivered_qty?: number }
       }
       sale_lines: {
         Row: {
@@ -73,14 +111,15 @@ export interface Database {
       }
       ledger_entries: {
         Row: {
-          id: string; occurred_at: string
+          id: string; occurred_at: string; business_date: string
           direction: LedgerDirection; category: string; amount_usd: number
           currency: ReceiptCurrency | null; amount_original: number | null
           usd_lbp_rate: number | null; sale_id: string | null
           note: string | null; created_at: string
         }
+        // A host writing the ledger directly MUST stamp business_date (docs/contract.md).
         Insert: {
-          id?: string; occurred_at?: string
+          id?: string; occurred_at?: string; business_date: string
           direction: LedgerDirection; category: string; amount_usd: number
           currency?: ReceiptCurrency | null; amount_original?: number | null
           usd_lbp_rate?: number | null; sale_id?: string | null; note?: string | null
@@ -100,6 +139,7 @@ export interface Database {
           variance_usd: number; variance_lbp: number
           usd_lbp_rate: number | null; note: string | null
           closed_at: string; closed_by: string | null
+          amended_at: string | null
           reviewed_at: string | null; reviewed_by: string | null
           stale_at: string | null
         }

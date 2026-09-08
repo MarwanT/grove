@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { api } from '@acorn/pos/core/client'
-import { cn, middayUtcIso, beirutDayOf, todayInBeirut } from '@/lib/utils'
+import { api } from '../../core/client'
+import { middayUtcIso, beirutDayOf, todayInBeirut } from '../../core/calendar'
+import { cn } from '../cn'
 
 const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700'
 

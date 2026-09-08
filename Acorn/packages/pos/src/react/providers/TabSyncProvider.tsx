@@ -1,10 +1,10 @@
 'use client'
 
 import { createContext, useCallback, useContext } from 'react'
-import { initTabSync, stopTabSync } from '@acorn/pos/core/offline'
-import { onTabsChange, pokeTabs, countBySync, countFailedByExit, listCloseConflicts } from '@acorn/pos/core/offline'
-import type { TabConflict } from '@acorn/pos/core/offline'
-import { isOnline } from '@acorn/pos/core/offline'
+import { initTabSync, stopTabSync } from '../../core/offline'
+import { onTabsChange, pokeTabs, countBySync, countFailedByExit, listCloseConflicts } from '../../core/offline'
+import type { TabConflict } from '../../core/offline'
+import { isOnline } from '../../core/offline'
 import { useEngineState } from './useEngineState'
 
 export type TabSyncState = {

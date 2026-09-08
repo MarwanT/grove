@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Check } from 'lucide-react'
-import { formatUSD } from '@/lib/utils'
-import { computeVariance, needsRate, requiresNote, type CashAmounts } from '@acorn/pos/core/ledger'
+import { formatUSD } from '../../core/money'
+import { computeVariance, needsRate, requiresNote, type CashAmounts } from '../../core/ledger'
 
 const fmtLbp = (n: number) => `${Math.round(n).toLocaleString('en-US')} LL`
 

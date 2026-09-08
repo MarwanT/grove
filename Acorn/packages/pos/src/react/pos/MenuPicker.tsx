@@ -2,8 +2,8 @@
 
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { formatUSD } from '@/lib/utils'
-import { groupBySection, type SectionRef } from '@acorn/pos/core/flows'
+import { formatUSD } from '../../core/money'
+import { groupBySection, type SectionRef } from '../../core/flows'
 import { menuColor, type MenuColor } from './menuPalette'
 
 export type MenuPickerProduct = {

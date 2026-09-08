@@ -4,8 +4,8 @@ import { ChevronLeft } from 'lucide-react'
 import { createAdminClient } from '@acorn/pos/server'
 import { getTab, listTabSales } from '@acorn/pos/core/tabs'
 import { listMenuSections } from '@acorn/pos/core/menu'
-import TabDetailClient, { type TabDetail, type TabSale } from './TabDetailClient'
-import type { MenuPickerProduct } from '../../MenuPicker'
+import { TabDetailClient, type TabDetail, type TabSale } from '@acorn/pos/react'
+import type { MenuPickerProduct } from '@acorn/pos/react'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 

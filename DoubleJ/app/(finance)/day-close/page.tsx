@@ -2,8 +2,8 @@ import { AlertTriangle, Check } from 'lucide-react'
 import { createAdminClient } from '@acorn/pos/server'
 import { todayInBeirut, formatLongDate, formatUSD } from '@/lib/utils'
 import { dayExpected, getDayClose, listDayCloses } from '@acorn/pos/core/ledger'
-import DayCloseForm from './DayCloseForm'
-import RecountForm from './RecountForm'
+import { DayCloseForm } from '@acorn/pos/react'
+import { RecountForm } from '@acorn/pos/react'
 import { currentRole } from '@acorn/pos/server'
 
 const fmtLbp = (n: number) => `${Math.round(n).toLocaleString('en-US')} LL`

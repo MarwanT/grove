@@ -1,13 +1,13 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { selectedLinesOf, selectedSubtotalOf } from '@acorn/pos/core/tabs'
-import { runPayFlow, runResolveFlow, type PayDraft, type PayOutcome, type ResolveOutcome } from '@acorn/pos/core/flows'
-import { api } from '@acorn/pos/core/client'
+import { selectedLinesOf, selectedSubtotalOf } from '../../core/tabs'
+import { runPayFlow, runResolveFlow, type PayDraft, type PayOutcome, type ResolveOutcome } from '../../core/flows'
+import { api } from '../../core/client'
 import {
   applyPaidLines, beginAttempt, markAttemptCommitted, clearAttempt, getLocal, onTabsChange,
-} from '@acorn/pos/core/offline'
-import { isOnline } from '@acorn/pos/core/offline'
-import type { PaymentAttempt } from '@acorn/pos/core/offline'
+} from '../../core/offline'
+import { isOnline } from '../../core/offline'
+import type { PaymentAttempt } from '../../core/offline'
 
 /**
  * The one payment-flow state machine, shared by BOTH POS surfaces.

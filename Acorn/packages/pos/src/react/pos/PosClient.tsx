@@ -2,16 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Minus, Plus, Trash2, Check, TriangleAlert } from 'lucide-react'
-import { formatUSD, formatSaleDate, todayInBeirut, middayUtcIso } from '@/lib/utils'
-import { enqueueSale, listByStatus, retryFailedOne, discardFailed } from '@acorn/pos/core/offline'
-import { drain, pokeOutbox, onOutboxChange } from '@acorn/pos/core/offline'
-import type { OutboxRow } from '@acorn/pos/core/offline'
-import { useOutbox } from '@/components/OutboxProvider'
-import { oversellHits } from '@acorn/pos/core/flows'
+import { formatUSD } from '../../core/money'
+import { formatSaleDate, todayInBeirut, middayUtcIso } from '../../core/calendar'
+import { enqueueSale, listByStatus, retryFailedOne, discardFailed } from '../../core/offline'
+import { drain, pokeOutbox, onOutboxChange } from '../../core/offline'
+import type { OutboxRow } from '../../core/offline'
+import { useOutbox } from '../providers/OutboxProvider'
+import { oversellHits } from '../../core/flows'
 import MenuPicker from './MenuPicker'
 import SyncPill from './SyncPill'
-import type { SectionRef } from '@acorn/pos/core/flows'
-import type { ProductCostClass } from '@acorn/pos/core/types'
+import type { SectionRef } from '../../core/flows'
+import type { ProductCostClass } from '../../core/types'
 
 export type PosProduct = {
   id: string; name: string

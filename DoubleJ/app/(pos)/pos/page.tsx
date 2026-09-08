@@ -2,8 +2,8 @@ import { createAdminClient } from '@acorn/pos/server'
 import { listPosSales, getDayClose } from '@acorn/pos/core/ledger'
 import { listMenuSections } from '@acorn/pos/core/menu'
 import { beirutDayStartIso, todayInBeirut } from '@/lib/utils'
-import PosHome from './PosHome'
-import type { PosProduct } from './PosClient'
+import { PosHome } from '@acorn/pos/react'
+import type { PosProduct } from '@acorn/pos/react'
 import type { RefSection } from '@acorn/pos/core/offline'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

@@ -3,30 +3,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { api } from '@acorn/pos/core/client'
+import { api } from '../../core/client'
 import { ChevronLeft, Minus, Plus, Trash2, Pencil, Check } from 'lucide-react'
-import { formatUSD, formatSaleDate, todayInBeirut, middayUtcIso } from '@/lib/utils'
-import { setOnDbBlocked } from '@acorn/pos/core/offline'
+import { formatUSD } from '../../core/money'
+import { formatSaleDate, todayInBeirut, middayUtcIso } from '../../core/calendar'
+import { setOnDbBlocked } from '../../core/offline'
 import {
   seedReference, reconcileFromServer, onTabsChange, pokeTabs,
   listOpenLocal, getLocal, listBySync, reopenLocal, openTab, addOrIncrement, stepDeliveredQty, markAllDelivered, removeItem, stepQty,
   ATTEMPT_EDIT_MSG, failedExit, type EditRefusal,
   cancelTab, checkoutLocal, renameTab, addCustomItem, moveItems,
-} from '@acorn/pos/core/offline'
-import { num, servedOf, isServed, waitingOf } from '@acorn/pos/core/tabs'
-import { serverTabsSchema } from '@acorn/pos/core/tabs'
-import { tabValidity, drainTabs } from '@acorn/pos/core/offline'
-import { nextDbError, type DbError, type ReconcileOutcome } from '@acorn/pos/core/flows'
+} from '../../core/offline'
+import { num, servedOf, isServed, waitingOf } from '../../core/tabs'
+import { serverTabsSchema } from '../../core/tabs'
+import { tabValidity, drainTabs } from '../../core/offline'
+import { nextDbError, type DbError, type ReconcileOutcome } from '../../core/flows'
 import { usePayment } from './usePayment'
 import PaymentFields from './PaymentFields'
-import { subtotalOf, lineTotalOf, isPayable } from '@acorn/pos/core/tabs'
-import { TAB_PRICE_MAX, TAB_LABEL_MAX, TAB_ITEM_LABEL_MAX } from '@acorn/pos/core/tabs'
-import { idleBatch, startWrite, settleWrite, type WriteBatch } from '@acorn/pos/core/flows'
-import type { LocalTab, LocalTabItem, RefProduct, RefSection } from '@acorn/pos/core/offline'
-import MenuPicker from '../MenuPicker'
-import SyncPill from '../SyncPill'
-import { usePosBack } from '../usePosBack'
-import { useTabSync } from '@/components/TabSyncProvider'
+import { subtotalOf, lineTotalOf, isPayable } from '../../core/tabs'
+import { TAB_PRICE_MAX, TAB_LABEL_MAX, TAB_ITEM_LABEL_MAX } from '../../core/tabs'
+import { idleBatch, startWrite, settleWrite, type WriteBatch } from '../../core/flows'
+import type { LocalTab, LocalTabItem, RefProduct, RefSection } from '../../core/offline'
+import MenuPicker from '../pos/MenuPicker'
+import SyncPill from '../pos/SyncPill'
+import { usePosBack } from '../pos/usePosBack'
+import { useTabSync } from '../providers/TabSyncProvider'
 
 /** The one message guard() raises, so it can retract exactly that and nothing else. */
 const GUARD_ERROR = "Couldn't save that — try again."

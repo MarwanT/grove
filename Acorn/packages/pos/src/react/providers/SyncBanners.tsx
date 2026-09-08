@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { useTabSync } from './TabSyncProvider'
 import { useOutbox } from './OutboxProvider'
 import { FailedSyncBanner } from './useEngineState'
-import { clearConflict } from '@acorn/pos/core/offline'
-import { retryFailedTabsAndDrain } from '@acorn/pos/core/offline'
+import { clearConflict } from '../../core/offline'
+import { retryFailedTabsAndDrain } from '../../core/offline'
 
 /**
  * EVERY fixed bottom sync notice, in ONE stack — mounted once in the root layout

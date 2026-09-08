@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react'
 import { createAdminClient } from '@acorn/pos/server'
 import { listPosSales, type PosSaleRow } from '@acorn/pos/core/ledger'
 import { formatUSD, formatLongDate, beirutWeekStartDay, beirutWeekStartIso, formatWeekRange } from '@/lib/utils'
-import SaleDateEditor from '../SaleDateEditor'
+import { SaleDateEditor } from '@acorn/pos/react'
 
 const TZ = 'Asia/Beirut'
 const dayKey = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso))

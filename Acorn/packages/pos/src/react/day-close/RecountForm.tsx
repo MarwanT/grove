@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RotateCcw } from 'lucide-react'
-import { api } from '@acorn/pos/core/client'
-import { formatUSD } from '@/lib/utils'
-import { computeVariance, needsRate, requiresNote, type CashAmounts } from '@acorn/pos/core/ledger'
+import { api } from '../../core/client'
+import { formatUSD } from '../../core/money'
+import { computeVariance, needsRate, requiresNote, type CashAmounts } from '../../core/ledger'
 
 const fmtLbp = (n: number) => `${Math.round(n).toLocaleString('en-US')} LL`
 

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { createAdminClient } from '@acorn/pos/server'
-import MenuSectionList, { type MenuSectionRow } from './MenuSectionList'
+import { MenuSectionList, type MenuSectionRow } from '@acorn/pos/react'
 import { requireOwner } from '@acorn/pos/server'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

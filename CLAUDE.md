@@ -20,13 +20,16 @@ A third project lives outside Grove and is central to both:
 
 ## Status (2026-09-08)
 
-Plan approved 2026-09-08: `docs/acorn-pos-extraction-plan-2026-09-08.md`. Stage 0 done:
-repository, npm workspaces, docs snapshot, this file. `Acorn/packages/pos` and `DoubleJ/`
-hold stubs only until Stage 1.
+Plan approved 2026-09-08: `docs/acorn-pos-extraction-plan-2026-09-08.md`; Stage 1 planned in
+`docs/acorn-pos-stage1-plan-2026-09-08.md` and executed on `feature/stage1-acorn-pos`
+(18 commits: the package with its four layers, the SQL baseline and 14 proofs, the
+`acorn-pos` CLI, the templates, the docs; DoubleJ fully mounted and building). The contract
+as landed: `docs/acorn-pos-contract-2026-09-08.md` → `Acorn/packages/pos/docs/*.md`.
 
-Next step: Stages 1 and 2 run as **one pass** on Marwan's explicit go, starting with the
-packaging spike (plan §5.1 step 1.0). Stage 3 (Mallool) is planned only. Update this file
-as decisions land.
+Next step: Stage 2 (plan §5.2) on Marwan's explicit go — the DoubleJ Supabase projects
+and env values (MANUAL), `npx acorn-pos render --prod-ref … --dev-ref …`, the backup
+script before the first `supabase db push`, brand assets, menu data, deploy, the owner's
+smoke test. Stage 3 (Mallool) is planned only. Update this file as decisions land.
 
 ## Layout
 
@@ -39,9 +42,11 @@ Grove/
 ├── docs/                   # Dated documents (YYYY-MM-DD). Prompts, plans, contracts.
 │   └── mallool/            # Verbatim snapshot of Mallool's POS docs at v0.2.0 (02f8a6d).
 ├── Acorn/                  # The module platform. README, REVIEW-LOG.md, DEBT.md.
-│   └── packages/pos/       # @acorn/pos. Stub until Stage 1.
-└── DoubleJ/                # The restaurant host app (package `doublej`). Stub until Stages 1–2.
-                            # README (env conventions), REVIEW-LOG.md, DEBT.md, .env.example.
+│   └── packages/pos/       # @acorn/pos: src/{core,server,api,react,pages}, supabase/{migrations,proofs},
+│                           # bin/acorn-pos.mjs, assets/sw.js, templates/, docs/, scripts/db-proofs.sh.
+└── DoubleJ/                # The restaurant host app (package `doublej`): the mounted routes, lib/acorn-pos.ts,
+                            # middleware.ts, tests/acorn-pos.contract.test.ts, scripts/ (rendered), supabase/migrations/
+                            # (synced baseline + host bootstrap). README (env conventions), REVIEW-LOG.md, DEBT.md.
 ```
 
 Git: one repository at the Grove root. Branches `main` (released) and `development`
@@ -53,8 +58,8 @@ release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
 - **Acorn POS is a module, not an app.** Acorn POS = tabs + quick sale + sales + ledger +
   day-close + menu catalog + money. Customers, demand (pre-orders), inventory, production
   and the cost model are host concerns; the inventory and cost seams are ports.
-- **Module contract** (summary; full text in the plan §3.4, then
-  `Acorn/packages/pos/docs/contract.md`). The module exports: pages (Server Components),
+- **Module contract** (summary; full text in `Acorn/packages/pos/docs/contract.md`,
+  designed in the plan §3.4). The module exports: pages (Server Components),
   API route-handler modules, React providers and components, the `core` (domain services,
   the offline engine, the client API, pure flows), `authedRoute` and role guards, Supabase
   client factories, a middleware helper and matcher, the route manifest, host test helpers,
@@ -168,8 +173,12 @@ release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
 - **Service worker**: the dev flag is `/sw.js?dev=1`, never a hostname check; bump the
   cache name with any SW logic change. A dev port change must be mirrored into the
   Supabase project's Site URL and redirect allow-list.
-- **Host tests**: `npx acorn-pos mount --check && npx acorn-pos sync --check` run in
-  every host's test suite.
+- **Host tests**: every host's vitest suite calls the four assertions from
+  `@acorn/pos/testing` (`tests/acorn-pos.contract.test.ts`); the fix for any drift is
+  `npx acorn-pos mount` / `sync` / `render`, never a hand edit of a generated file.
+- **SQL changes**: `Acorn/packages/pos/scripts/db-proofs.sh` (Docker) before every commit
+  that touches the baseline or the proofs; the result goes in the commit message. Shipped
+  migrations are immutable (`CHECKSUMS`); a change is a new file.
 - **How Marwan works**: he is a software-fluent collaborator who makes the
   architectural calls himself. Present options with tradeoffs. Push back on his ideas;
   he has asked for it explicitly. When he reaffirms a decision after pushback, it is
@@ -226,7 +235,9 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
   the open day, a sale after the close starts a new day dated by the local calendar. Every
   `sales`, `ledger_entries` and `tabs` row is stamped with its `business_date` at write time
   by the module's SQL; `day_expected`, `close_day`, the stale trigger and `amend_sale_date`
-  key on that column, not on `occurred_at::date`. Accepted hazard: a forgotten close lets
+  key on that column, not on `occurred_at::date`. The exact rule (open day first, then
+  only closes of days that had activity, then the local date) is in
+  `Acorn/packages/pos/docs/migrations.md`; the proofs found and fixed the gap-day case. Accepted hazard: a forgotten close lets
   the next day's trade pile onto the open day; mitigations are a "day <date> still open"
   banner on the POS after midnight and the close screen defaulting to the open day. For a
   host that closes before midnight (Mallool) the rule reduces to the calendar date, which

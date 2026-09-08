@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "@acorn/pos/styles.css";
+/* Tailwind's automatic source detection skips node_modules and symlinks; the package's
+   class names emit only because of this directive. */
+@source "../../Acorn/packages/pos/src";
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}

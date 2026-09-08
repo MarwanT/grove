@@ -8,6 +8,9 @@
  */
 import { describe, it, expect } from 'vitest'
 import { checkoutTab, payTabItems, TabServiceError } from './service'
+import { zeroCostPort } from '../products/costPort'
+
+const ports = { cost: zeroCostPort }
 
 /** service.ts keeps SB module-private (SupabaseClient | any); the fake asserts through the same door. */
 type SB = Parameters<typeof checkoutTab>[0]
@@ -49,19 +52,19 @@ const err = async (p: Promise<unknown>): Promise<TabServiceError> => {
 describe('checkoutTab — RPC verdicts become 409s, not 500s', () => {
   it('SALE_SUPERSEDED (a reopen beat the stale retry) → 409 with the reopen message', async () => {
     const sb = fakeSb({ maybeSingle: () => ({ data: openTabRow, error: null }), rpcError: 'SALE_SUPERSEDED' })
-    const e = await err(checkoutTab(sb, 't1', { currency: 'usd' }))
+    const e = await err(checkoutTab(sb, 't1', { currency: 'usd' }, ports))
     expect(e.status).toBe(409)
     expect(e.message).toContain('reopened')
   })
 
   it('TAB_CHANGED (in-lock revalidation refused) stays a 409', async () => {
     const sb = fakeSb({ maybeSingle: () => ({ data: openTabRow, error: null }), rpcError: 'TAB_CHANGED' })
-    expect((await err(checkoutTab(sb, 't1', { currency: 'usd' }))).status).toBe(409)
+    expect((await err(checkoutTab(sb, 't1', { currency: 'usd' }, ports))).status).toBe(409)
   })
 
   it('an unnamed RPC error stays a 500 — only the named verdicts are client contracts', async () => {
     const sb = fakeSb({ maybeSingle: () => ({ data: openTabRow, error: null }), rpcError: 'deadlock detected' })
-    expect((await err(checkoutTab(sb, 't1', { currency: 'usd' }))).status).toBe(500)
+    expect((await err(checkoutTab(sb, 't1', { currency: 'usd' }, ports))).status).toBe(500)
   })
 })
 
@@ -76,7 +79,7 @@ describe('payTabItems — the same verdict, one layer up', () => {
     const e = await err(payTabItems(sb, 't1', {
       saleId: 'e1e1e1e1-0000-4000-8000-000000000001',
       currency: 'usd', lines: [{ tabItemId: 'i1', qty: 1 }],
-    }))
+    }, ports))
     expect(e.status).toBe(409)
     expect(e.message).toContain('reopened')
   })

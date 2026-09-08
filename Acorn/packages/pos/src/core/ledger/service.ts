@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../types/index'
-import { zeroCostPort, type CostPort } from '../products/costPort'
+import type { CostPort } from '../products/costPort'
 import type { RecordSaleInput, CloseDayInput, AmendDayCloseInput } from './schema'
 import type { SaleRevenueSummary, DayClose } from './types'
 import type { CashAmounts } from './dayClose'
@@ -27,7 +27,7 @@ export type RecordSaleResult = { saleId: string }
  * retry (or the Slice-5 outbox replay) with the same id never double-posts.
  */
 export async function recordSale(
-  sb: SB, input: RecordSaleInput, ports: { cost: CostPort } = { cost: zeroCostPort },
+  sb: SB, input: RecordSaleInput, ports: { cost: CostPort },
 ): Promise<RecordSaleResult> {
   const cost = await ports.cost(sb)
   const lines = input.lines.map(l => ({
@@ -55,7 +55,8 @@ export async function recordSale(
     total_usd:       total,
     tip_usd:         input.tipUsd ?? 0,
     amount_original: amountOriginal,
-    order_id:        input.orderId ?? null,
+    channel:         input.channel ?? 'quick',
+    business_date:   input.businessDate ?? null,   // null → record_sale derives it (§7 of the Stage 1 plan)
     note:            input.note ?? null,
   }
 
@@ -82,9 +83,8 @@ export async function recordSale(
  */
 function mapRecordSaleError(error: { message?: string; code?: string }): LedgerServiceError {
   const code = error.code ?? ''
-  // Referenced row gone. Walk-in: a product deleted after the sale was queued (the
-  // server cannot see device queues, so deleteProduct cannot guard against this).
-  // Handover: a concurrently-deleted order. The noun covers both surfaces.
+  // Referenced row gone: a product deleted after the sale was queued (the server cannot
+  // see device queues, so deleteProduct cannot guard against this).
   if (code === '23503') {
     return new LedgerServiceError("Something this sale references no longer exists — it can't be recorded as-is.", 409)
   }
@@ -100,22 +100,8 @@ function mapRecordSaleError(error: { message?: string; code?: string }): LedgerS
   if (code === 'P0001' && msg.includes('SALE_SUPERSEDED')) {
     return new LedgerServiceError('This sale was superseded by a reopen — review the bill before recording again.', 409)
   }
-  // The handover lifecycle verdicts (round 22 m1 + round 23 M3): a Cancel or a
-  // Mark-delivered on another device beats a stale handover — the server refuses;
-  // the demand screen shows this and refreshes.
-  if (code === 'P0001' && msg.includes('ORDER_CANCELLED')) {
-    return new LedgerServiceError('This order was cancelled — reload and review it before handing over.', 409)
-  }
-  if (code === 'P0001' && msg.includes('ORDER_DELIVERED')) {
-    return new LedgerServiceError('This order was already marked delivered — reload and review it.', 409)
-  }
-  // Defense-in-depth, unreachable today (round 23 m1): a FRESH handover against a
-  // deleted order dies at the sales.order_id FK (23503, mapped above) before the
-  // raise can run, and a replay returns at the verdict without FK checks. Kept so a
-  // future path that reaches the raise gets a truthful 404, not a 500.
-  if (code === 'P0001' && msg.includes('ORDER_NOT_FOUND')) {
-    return new LedgerServiceError('This order no longer exists.', 404)
-  }
+  // A host that wraps record_sale (Mallool's order handover) maps its own verdicts in its
+  // own route; the module knows only the replay verdict above.
   return new LedgerServiceError(msg || 'record_sale failed', 500)
 }
 

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { oversellHits, type OversellProduct } from './oversell'
 
 const P = (over: Partial<OversellProduct> & { id: string }): OversellProduct => ({
-  name: over.id, cost_class: 'produced', onHand: 0, reserved: 0, ...over,
+  name: over.id, onHand: 0, reserved: 0, ...over,
 })
 const byId = (ps: OversellProduct[]) => new Map(ps.map(p => [p.id, p]))
 
@@ -22,8 +22,8 @@ describe('oversellHits', () => {
     expect(oversellHits([{ productId: 'a', qty: 2 }], m)).toEqual([{ name: 'Olive', over: 2 }])
   })
 
-  it('ignores non-produced products (resale has no reservation-backed pool here)', () => {
-    const m = byId([P({ id: 'a', name: 'Cola', cost_class: 'resale', onHand: 0, reserved: 5 })])
+  it('ignores products the stock port does not track (no pool, no reservation)', () => {
+    const m = byId([P({ id: 'b', name: 'Cola', onHand: 0, reserved: 5 })])
     expect(oversellHits([{ productId: 'a', qty: 3 }], m)).toEqual([])
   })
 

@@ -12,15 +12,13 @@ import { oversellHits } from '../../core/flows'
 import MenuPicker from './MenuPicker'
 import SyncPill from './SyncPill'
 import type { SectionRef } from '../../core/flows'
-import type { ProductCostClass } from '../../core/types'
 
 export type PosProduct = {
   id: string; name: string
-  cost_class: ProductCostClass
   section_id: string | null
   retail_price: number | null
-  onHand: number      // finished-goods pool
-  reserved: number    // Σ open order lines (soft reservation)
+  /** Present only for products the host's stock port tracks (on-hand pool + soft reservations). */
+  stock?: { onHand: number; reserved: number }
 }
 type CartLine = { productId: string; name: string; qty: number; price: string }
 
@@ -44,10 +42,13 @@ export default function PosClient({ products, sections }: { products: PosProduct
   // A walk-in dipping into stock reserved for orders is allowed but confirmed once.
   const [oversellArmed, setOversellArmed] = useState(false)
 
-  const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products])
+  const tracked = useMemo(
+    () => new Map(products.filter(p => p.stock).map(p => [p.id, { id: p.id, name: p.name, ...p.stock! }])),
+    [products],
+  )
   const oversell = useMemo(
-    () => oversellHits(cart.map(l => ({ productId: l.productId, qty: l.qty })), byId),
-    [cart, byId],
+    () => oversellHits(cart.map(l => ({ productId: l.productId, qty: l.qty })), tracked),
+    [cart, tracked],
   )
 
   // The needs-attention strip's rows (tabs-board precedent): each failed sale with its

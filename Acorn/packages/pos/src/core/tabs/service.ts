@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../types/index'
-import { zeroCostPort, type CostPort } from '../products/costPort'
+import type { CostPort } from '../products/costPort'
 import type {
   OpenTabInput, UpdateTabInput, AddTabItemInput, UpdateTabItemInput, CheckoutTabInput,
   PayTabItemsInput,
@@ -23,7 +23,7 @@ const TAB_COLS = 'id, label, status, note, sale_id, opened_at, closed_at'
 // delivered_qty MUST be selected. hydrateTabs reads it as `Number(delivered_qty ?? 0)`,
 // so omitting it here would silently reset every clean tab's delivery state to zero on
 // each reconcile — the value would look like it kept forgetting itself.
-const ITEM_EMBED = 'tab_items(id, product_id, label, qty, unit_price_usd, delivered_qty, product:products(name, cost_class))'
+const ITEM_EMBED = 'tab_items(id, product_id, label, qty, unit_price_usd, delivered_qty, product:products(name))'
 
 // ── Reads ─────────────────────────────────────────────────────────────────────
 
@@ -168,7 +168,7 @@ export async function removeItem(sb: SB, tabId: string, itemId: string): Promise
  * returns its recorded sale without re-posting.
  */
 export async function checkoutTab(
-  sb: SB, tabId: string, input: CheckoutTabInput, ports: { cost: CostPort } = { cost: zeroCostPort },
+  sb: SB, tabId: string, input: CheckoutTabInput, ports: { cost: CostPort },
 ): Promise<{ saleId: string }> {
   const { data: tab, error: tabErr } = await sb
     .from('tabs')
@@ -213,7 +213,7 @@ export async function checkoutTab(
     total_usd:       total,
     tip_usd:         input.tipUsd ?? 0,
     amount_original: amountOriginal,
-    order_id:        null,
+    channel:         'tab',
     note:            input.note ?? null,
   }
 
@@ -243,7 +243,7 @@ export async function checkoutTab(
  * on each so the pay_tab_items RPC can decrement the right lines in the same transaction.
  */
 export async function payTabItems(
-  sb: SB, tabId: string, input: PayTabItemsInput, ports: { cost: CostPort } = { cost: zeroCostPort },
+  sb: SB, tabId: string, input: PayTabItemsInput, ports: { cost: CostPort },
 ): Promise<{ saleId: string; tabClosed?: boolean; alreadyRecorded?: boolean }> {
   // The REPLAY check comes before every pre-check, or the pre-checks defeat the RPC's own
   // idempotency: pay_tab_items was built so a lost-response re-tap is a true no-op
@@ -306,7 +306,7 @@ export async function payTabItems(
     total_usd:       total,
     tip_usd:         input.tipUsd ?? 0,
     amount_original: amountOriginal,
-    order_id:        null,
+    channel:         'tab',
     note:            input.note ?? null,
   }
 

@@ -30,7 +30,11 @@ export const recordSaleSchema = z.object({
   discountUsd: z.number().nonnegative().max(PRICE_MAX).optional(),
   totalUsd:    z.number().nonnegative().max(PRICE_MAX).optional(),
   tipUsd:      z.number().nonnegative().max(PRICE_MAX).optional(),   // staff tip, not revenue
-  orderId:     uuid.optional(),
+  /** `quick` (walk-in, the default) or `tab` (set by the tab paths); `external` is a host's
+   *  own channel (Mallool's order handover) and never comes from the POS UI. */
+  channel:     z.enum(['quick', 'tab', 'external']).optional(),
+  /** The business date a backdated sale belongs to; absent → the server derives it. */
+  businessDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD').optional(),
   note:        z.string().trim().max(500).optional(),
   lines:       z.array(saleLineSchema).min(1, 'Add at least one item').max(500),
 }).refine(s => s.currency !== 'lbp' || s.usdLbpRate != null, {

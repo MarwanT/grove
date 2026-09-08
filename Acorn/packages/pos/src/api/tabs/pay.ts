@@ -8,7 +8,7 @@ import { payTabItems } from '../../core/tabs'
  * sale (tagged to the tab) for the selected lines and removes those quantities; the tab
  * closes when empty. COGS + prices are computed server-side from the tab.
  */
-export const POST = authedRoute(payTabItemsSchema, async ({ supabase, params, body }) => {
-  const { saleId, tabClosed, alreadyRecorded } = await payTabItems(supabase, params.id, body)
+export const POST = authedRoute(payTabItemsSchema, async ({ supabase, params, body, ports }) => {
+  const { saleId, tabClosed, alreadyRecorded } = await payTabItems(supabase, params.id, body, ports)
   return NextResponse.json({ saleId, tabClosed, alreadyRecorded })
 }, { invalidId: 'Invalid tab id' })

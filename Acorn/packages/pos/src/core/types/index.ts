@@ -10,8 +10,6 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type AppRoleName = 'owner' | 'cashier'
 import type { Currency } from '../config'
 export type ReceiptCurrency = Currency
-/** Kept only until the POS page stops reading `products.cost_class` (Stage 1, ports commit). */
-export type ProductCostClass = 'produced' | 'assembled' | 'resale'
 export type LedgerDirection = 'in' | 'out'
 
 export interface Database {

@@ -5,6 +5,7 @@ import { z, type ZodType } from 'zod'
 import { createServerSupabaseClient, createAdminClient } from './supabase'
 import { getAcornPos } from './config'
 import { fetchUserRole, roleSatisfies, roleOf, type AppRole, type RoleLookup } from '../core/auth/roles'
+import type { AcornPosConfig } from '../core/config'
 
 type SupabaseClient = Awaited<ReturnType<typeof createServerSupabaseClient>>
 
@@ -21,6 +22,8 @@ export type AuthedHandler<TBody> = (ctx: {
    * from a cashier) rather than to gate the route; gating is `opts.role`.
    */
   role:     () => Promise<AppRole | null>
+  /** The host's ports (cost, stock), for the services that need them. */
+  ports:    AcornPosConfig['ports']
 }) => Promise<Response>
 
 /** Next 16 hands dynamic route handlers their segments as a promise. */
@@ -126,7 +129,7 @@ export function authedRoute<TBody = undefined>(
 
     try {
       return await handler({
-        request, supabase, params, body, role,
+        request, supabase, params, body, role, ports: getAcornPos().ports,
         user: { id: user.id, email: user.email ?? null },
       })
     } catch (e: unknown) {

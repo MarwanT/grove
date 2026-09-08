@@ -10,7 +10,7 @@ import { checkoutTab, TabServiceError } from '../../core/tabs'
  * client-minted saleId + checkout_tab's status guard). Whole-tab + idempotent, so a
  * replay never double-posts.
  */
-export const POST = authedRoute(syncTabSchema, async ({ supabase, body }) => {
+export const POST = authedRoute(syncTabSchema, async ({ supabase, body, ports }) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: status, error } = await (supabase as any).rpc('sync_tab', {
     p_tab: body.tab, p_items: body.items,
@@ -19,7 +19,7 @@ export const POST = authedRoute(syncTabSchema, async ({ supabase, body }) => {
 
   let saleId: string | null = null
   if (body.checkout) {
-    const res = await checkoutTab(supabase, body.tab.id, { ...body.checkout })
+    const res = await checkoutTab(supabase, body.tab.id, { ...body.checkout }, ports)
     saleId = res.saleId
   } else if (status === 'closed') {
     // The short-circuit path MUST still name the sale that closed the tab: the client's

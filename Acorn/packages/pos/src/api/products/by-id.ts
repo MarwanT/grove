@@ -7,7 +7,7 @@ import { updateProduct, deleteProduct } from '../../core/products'
  * PATCH /api/products/[id] — partial update. Name / prices / category /
  * archived_at apply unconditionally; `bom` replaces the whole BOM (no in-use
  * lock — cost is snapshotted per batch/sale, so BOM edits only affect the
- * future). `cost_class` is immutable and not accepted.
+ * future).
  */
 export const PATCH = authedRoute(updateProductSchema, async ({ supabase, params, body }) => {
   await updateProduct(supabase, params.id, body)

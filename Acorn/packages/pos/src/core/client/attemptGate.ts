@@ -13,13 +13,16 @@ import type { LocalTab } from '../offline/types'
  * Returns the ROW on ok so checkout can answer its sync question from the SAME read
  * (a second racee would mean two 8s timers and a TOCTOU gap between the answers).
  *
- * The census this gate closes (also recorded in invariants §7): the app's entire
- * server-API tab-mutation surface is eight call sites, all in TabDetailClient —
- * addItem, setQty (both branches), removeItem, cancelTab, confirmCheckout,
- * ReopenButton, TabNameEditor. A ninth surface MUST route through this gate.
+ * The census this gate closes (also recorded in invariants §7) is now ONE place: the
+ * client API's tab mutators run it themselves (`gated` in ./api.ts), so no surface can
+ * answer privately. `api.census.test.ts` pins which calls are gated and which never may be.
  */
 export const GATE_FAIL_CLOSED_MSG =
   "Couldn't check this device's local copy of the table — reload the page and try again."
+
+/** The checkout's second device-truth question, answered from the SAME read as the attempt. */
+export const UNSYNCED_LOCAL_MSG =
+  'This table has unsynced changes on this device — open it on the Tables board and let them sync first.'
 
 export type AttemptGateResult =
   | { ok: true; local: LocalTab | undefined }

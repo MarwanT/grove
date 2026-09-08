@@ -11,7 +11,6 @@ import Link from 'next/link'
 import { Minus, Plus, Trash2, Pencil } from 'lucide-react'
 import { formatUSD } from '../../core/money'
 import { api } from '../../core/client'
-import { attemptGate } from '../../core/client'
 import { servedOf, isServed, waitingOf, num } from '../../core/tabs'
 import { subtotalOf, lineTotalOf, isPayable } from '../../core/tabs'
 import { TAB_LABEL_MAX } from '../../core/tabs'
@@ -81,32 +80,19 @@ export default function TabDetailClient({
     return true
   }
 
-  /**
-   * Every server edit answers the gate first (round 23 M1): these api.tabs.* calls
-   * bypass the store, and the store's editGate cannot intercept them — a mid-attempt
-   * server edit lands on a frozen local row and the post-resolve push silently reverts
-   * it (money loss both directions). The gate reads device truth at tap time; the
-   * ~ms await before setBusy is the price of not trusting mount-stale React state.
-   */
-  async function gated(fn: () => Promise<{ ok: boolean; error?: string }>): Promise<boolean> {
-    const g = await attemptGate(tab.id)
-    if (!g.ok) { setError(g.message); return false }
-    return run(fn)
-  }
-
-  const addItem   = (p: MenuPickerProduct) => gated(() => api.tabs.addItem(tab.id, { productId: p.id }))
+  // Every server edit answers the device's attempt gate first — inside api.tabs.* itself
+  // (invariants §7: the one gate, one place), so this surface cannot forget it. A refusal
+  // comes back as an ordinary error with `gate` set; `run` shows it like any other.
+  const addItem   = (p: MenuPickerProduct) => run(() => api.tabs.addItem(tab.id, { productId: p.id }))
   const setQty    = (it: TabItem, qty: number) =>
-    qty <= 0 ? gated(() => api.tabs.removeItem(tab.id, it.id))
-             : gated(() => api.tabs.updateItem(tab.id, it.id, { qty }))
-  const removeItem = (it: TabItem) => gated(() => api.tabs.removeItem(tab.id, it.id))
+    qty <= 0 ? run(() => api.tabs.removeItem(tab.id, it.id))
+             : run(() => api.tabs.updateItem(tab.id, it.id, { qty }))
+  const removeItem = (it: TabItem) => run(() => api.tabs.removeItem(tab.id, it.id))
 
   async function cancelTab() {
-    // Server-side cancel through the gate — the fresh device-truth read, not the
-    // mount-stale pay.unresolved: voiding a tab whose payment is unresolved would
-    // strand the recorded sale against a cancelled bill.
-    const g = await attemptGate(tab.id)
-    if (!g.ok) { setError(g.message); return }
-    if (await run(() => api.tabs.update(tab.id, { cancel: true }))) router.push('/pos/tables')
+    // Voiding a tab whose payment is unresolved would strand the recorded sale against a
+    // cancelled bill; the gate inside api.tabs.update refuses that from device truth.
+    if (await run(() => api.tabs.update(tab.id, { cancel: true }))) router.push('/pos')
   }
 
   async function confirmCheckout() {
@@ -118,16 +104,9 @@ export default function TabDetailClient({
     // rate requirement, the money ceilings, any future bound, phrased for the keyboard.
     const v = buildCheckoutInput({ currency, rate, discount, tip, occurredAt })
     if (!v.ok) { setError(v.message); return }
-    // ONE gate read answers BOTH device-truth questions: the attempt refusal (a
-    // pending/committed attempt means paid lines may not be reflected yet — a full
-    // checkout would charge them a second time) AND the unsynced-edits check below,
-    // from the SAME row — one 8s fail-closed race, no TOCTOU between the answers.
-    const g = await attemptGate(tab.id)
-    if (!g.ok) { setError(g.message); return }
-    if (g.local && g.local.sync !== 'clean') {
-      setError('This table has unsynced changes on this device — open it on the Tables board and let them sync first.')
-      return
-    }
+    // api.tabs.checkout answers BOTH device-truth questions from ONE read (the attempt
+    // refusal — paid lines may not be reflected yet, a full checkout would charge them
+    // twice — and the unsynced-edits check); a refusal surfaces through `run` like any error.
     // On success router.refresh() reloads to the closed → bill view.
     await run(() => api.tabs.checkout(tab.id, v.body))
   }
@@ -464,11 +443,8 @@ function ReopenButton({ tabId }: { tabId: string }) {
 
   async function reopen() {
     setBusy(true); setError('')
-    // Census site 7 of 8: defensive — closed+attempt is unmintable by every current
-    // writer, and any legacy residue has the custodian's autonomous exit, so a refusal
-    // here is temporary and truthful.
-    const g = await attemptGate(tabId)
-    if (!g.ok) { setBusy(false); setError(g.message); return }
+    // The gate inside api.tabs.reopen is defensive here — closed+attempt is unmintable by
+    // every current writer, and legacy residue has the custodian's autonomous exit.
     const res = await api.tabs.reopen(tabId)
     setBusy(false)
     if (!res.ok) { setError(res.error ?? 'Could not reopen the bill.'); return }
@@ -569,10 +545,8 @@ function TabNameEditor({ tabId, name }: { tabId: string; name: string }) {
     const v = value.trim()
     if (!v || v === name) { setEditing(false); return }
     setBusy(true); setError('')
-    // Census site 8 of 8: a rename during an unresolved attempt is the mildest edit,
-    // but the census closes at eight of eight — no surface answers privately.
-    const g = await attemptGate(tabId)
-    if (!g.ok) { setBusy(false); setError(g.message); return }
+    // A rename during an unresolved attempt is the mildest edit; api.tabs.update still
+    // asks the gate — no surface answers privately.
     const res = await api.tabs.update(tabId, { label: v })
     setBusy(false)
     if (!res.ok) { setError(res.error ?? 'Could not rename.'); return }

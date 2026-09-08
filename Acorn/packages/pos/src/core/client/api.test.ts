@@ -1,3 +1,5 @@
+// @vitest-environment node
+import 'fake-indexeddb/auto'   // api.tabs.update asks the attempt gate, which reads the local store
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { api } from './api'
 

@@ -1,0 +1,40 @@
+# DoubleJ
+
+A restaurant host app that mounts Acorn POS (`@acorn/pos`) with a restaurant menu. The
+current priority. Stub until Stages 1–2 of `../docs/acorn-pos-extraction-plan-2026-09-08.md`.
+
+## Environments — the three-runtime rule
+
+| Runtime | Command | Public vars from | Server-only vars from |
+|---|---|---|---|
+| Local dev | `npm run dev` (port **8889**) | `.env.development` | `.env.development` |
+| Local Worker | `npm run preview` | baked at build from `.env.production` | `.dev.vars` |
+| Deployed Worker | `npm run deploy` | baked at build from `.env.production` | `wrangler secret put` |
+
+- `NEXT_PUBLIC_*` is frozen at build time.
+- `.env.production` is a build input; it never reaches the deployed Worker at runtime.
+- `.env.local` loads in **both** dev and prod and overrides both, so it holds tooling
+  secrets only (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`) — never a Supabase URL or key.
+- `next.config.ts` refuses to build when the URL points at the wrong project ref.
+- The dev port 8889 must match the DoubleJ Dev Supabase project's Site URL and redirect
+  allow-list, or every auth email links to whatever else is on that port.
+
+Variable names are in `.env.example` and `.dev.vars.example`. Values are never committed.
+
+## Database rule
+
+Back up before ANY change to a live database: `./scripts/backup_prod_db.sh` must log
+`SUCCESS` with a non-trivial size before `supabase db push`. The script arrives with Stage 2
+(from the Acorn templates) and must exist before the first live migration. Backups live
+outside the repo (`~/Documents/WorkDocs/Clients/DoubleJ/db-backups`).
+
+## Resources Marwan creates by hand (MANUAL)
+
+Supabase projects `DoubleJ` and `DoubleJ Dev` (signup disabled, Site URL, redirect
+allow-list, SMTP first, then the token-hash email templates), the first owner and cashier
+accounts, the Cloudflare Worker `doublej` and its `SUPABASE_SECRET_KEY` secret, the domain,
+and `~/.doublej/backup.env`. Never attempted from a session.
+
+## Conventions
+
+`REVIEW-LOG.md` and `DEBT.md` live here, undated. See `../CLAUDE.md`.

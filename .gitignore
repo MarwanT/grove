@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+
+# Node / Next / OpenNext / Cloudflare
+node_modules/
+.next/
+.open-next/
+.wrangler/
+.dev.vars
+cloudflare-env.d.ts
+*.tsbuildinfo
+
+# Environment files: never commit values. Templates (.env.example) are allowed.
+.env
+.env.*
+!.env.example
+
+# Supabase CLI local state (linked project ref + cached versions)
+supabase/.temp/
+
+# Database dumps contain business data — never commit
+backups/
+
+# Logs and scratch
+*.log
+tmp/
+.tmp/
+
+# Claude Code: agents are committed; local settings and worktrees are not
+.claude/settings.local.json
+.claude/worktrees/
+
+# Keys
+*.pem
+*.key

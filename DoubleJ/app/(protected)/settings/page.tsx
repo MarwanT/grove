@@ -1,26 +1,12 @@
 import SignOutBar from '@/components/SignOutBar'
 import { requireOwner } from '@/lib/auth/guard'
 import Link from 'next/link'
-import {
-  ChevronRight, BookOpen, Users, ShoppingCart, ShoppingBag, BarChart3,
-  Receipt, Wheat, Sprout, Store, Croissant, Boxes, Flame, ClipboardList, LayoutList,
-} from 'lucide-react'
+import { ChevronRight, ShoppingBag, BarChart3, LayoutList } from 'lucide-react'
 
 const CARDS = [
-  { href: '/pos',                         label: 'POS',                icon: ShoppingBag,  hint: 'Table tabs + quick counter sales' },
-  { href: '/products',                    label: 'Menu & catalog',     icon: Croissant,    hint: 'Produced, assembled & resale products' },
-  { href: '/settings/menu-sections',      label: 'Menu sections',      icon: LayoutList,   hint: 'POS grouping + display order' },
-  { href: '/production',                  label: 'Production',         icon: Flame,        hint: 'Plan a bake, record it into stock' },
-  { href: '/demand',                      label: 'Orders (demand)',    icon: ClipboardList, hint: 'Product orders + subscriptions → what to bake' },
-  { href: '/stock',                       label: 'Finished-goods stock', icon: Boxes,      hint: 'On-hand pool + manual count adjustments' },
-  { href: '/settings/recipes',            label: 'Recipes',            icon: BookOpen,     hint: 'Inclusions, prices, and locked parts' },
-  { href: '/settings/flour-compositions', label: 'Flour compositions', icon: Sprout,       hint: 'Flour mixes used in produced products' },
-  { href: '/settings/ingredients',        label: 'Ingredients',        icon: Wheat,        hint: 'Add, rename, set low-stock thresholds' },
-  { href: '/settings/additional-costs',   label: 'Additional costs',   icon: Receipt,      hint: 'Gas / overhead per produced unit' },
-  { href: '/settings/customers',          label: 'Customers',          icon: Users,        hint: 'Manage weekly subscriptions' },
-  { href: '/settings/stores',             label: 'Stores',             icon: Store,        hint: 'Suppliers you buy from' },
-  { href: '/receipts',                    label: 'Receipts',           icon: ShoppingCart, hint: 'Store bills → ingredient stock' },
-  { href: '/stats',                       label: 'Stats',              icon: BarChart3,    hint: 'POS sales — revenue, COGS, top sellers' },
+  { href: '/pos',                    label: 'POS',           icon: ShoppingBag, hint: 'Table tabs + quick counter sales' },
+  { href: '/settings/menu-sections', label: 'Menu sections', icon: LayoutList,  hint: 'POS grouping + display order' },
+  { href: '/stats',                  label: 'Stats',         icon: BarChart3,   hint: 'POS sales — revenue, COGS, top sellers' },
 ]
 
 export default async function SettingsPage() {

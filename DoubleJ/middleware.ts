@@ -59,7 +59,7 @@ export async function middleware(request: NextRequest) {
   // Backward-compat: old bookmarks to /today land on /overview.
   if (pathname === '/today' || pathname.startsWith('/today/')) {
     const url = request.nextUrl.clone()
-    url.pathname = pathname.replace(/^\/today/, '/overview')
+    url.pathname = pathname.replace(/^\/today/, '/pos')
     return NextResponse.redirect(url)
   }
 
@@ -83,7 +83,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && pathname === '/login') {
-    return NextResponse.redirect(new URL('/overview', request.url))
+    return NextResponse.redirect(new URL('/pos', request.url))
   }
 
   return supabaseResponse

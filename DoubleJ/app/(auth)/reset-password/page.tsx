@@ -41,7 +41,7 @@ export default function ResetPasswordPage() {
 
     // The recovery link already signed this session in, so there is nothing further
     // to do — go straight to the app.
-    router.push('/overview')
+    router.push('/pos')
     router.refresh()
   }
 

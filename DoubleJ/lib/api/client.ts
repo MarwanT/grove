@@ -1,30 +1,11 @@
-import type { CreateReceiptInput } from '@/lib/validators/receipts'
 import type { ServerTab } from '@/lib/domain/tabs/serverTab'
-import type { CreateStoreInput, UpdateStoreInput } from '@/lib/validators/stores'
 import type { CreateMenuSectionInput, UpdateMenuSectionInput } from '@/lib/validators/menuSections'
 import type { CreateProductInput, UpdateProductInput } from '@/lib/domain/products/schema'
-import type { StockAdjustmentInput } from '@/lib/domain/inventory/schema'
-import type { PlanBakeInput, UpdateBakePlanInput, RecordProductionInput } from '@/lib/domain/production/schema'
-import type { CreateDemandOrderInput, UpdateDemandOrderInput, PullSubscriptionsInput, MarkMissingInput } from '@/lib/domain/orders/schema'
-import type { RecordSaleInput } from '@/lib/domain/ledger/schema'
+import type { RecordSaleInput, AmendDayCloseInput } from '@/lib/domain/ledger/schema'
 import type {
   OpenTabInput, UpdateTabInput, AddTabItemInput, UpdateTabItemInput, CheckoutTabInput,
   PayTabItemsInput,
 } from '@/lib/domain/tabs/schema'
-import type { CreateIngredientInput, UpdateIngredientInput } from '@/lib/validators/ingredients'
-import type { CreateCustomerInput, UpdateCustomerInput, MergeCustomersInput } from '@/lib/validators/customers'
-import type { CreateRecipeInput, UpdateRecipeInput } from '@/lib/validators/recipes'
-import type {
-  CreateFlourCompositionInput, UpdateFlourCompositionInput,
-} from '@/lib/validators/flourCompositions'
-import type {
-  CreateAdditionalCostInput, UpdateAdditionalCostInput,
-} from '@/lib/validators/additionalCosts'
-import type {
-  CreateSubscriptionInput, UpdateSubscriptionInput,
-} from '@/lib/validators/customerSubscriptions'
-import type { AmendDayCloseInput } from '@/lib/domain/ledger/schema'
-import type { CustomerKind } from '@/lib/types'
 
 /**
  * Typed fetch wrapper for client → server-route calls.
@@ -89,52 +70,11 @@ const postJson   = <T,>(path: string, body: unknown) => reqJson<T>('POST',   pat
 const patchJson  = <T,>(path: string, body: unknown) => reqJson<T>('PATCH',  path, body)
 const deleteJson = <T,>(path: string)                => reqJson<T>('DELETE', path)
 
-export type CreateReceiptResponse    = { receiptId: string; itemCount: number }
-export type CreateProductResponse    = { productId: string }
-export type StockAdjustResponse      = { movementId: string }
-export type CreateDemandOrderResponse = { orderId: string }
-export type PullSubscriptionsResponse = { orderCount: number }
-export type RecordSaleResponse        = { saleId: string }
-export type StoreResponse            = { store: { id: string; code: number; name: string; archived_at: string | null } }
-export type MenuSectionResponse      = { section: { id: string; code: number; name: string; sort_order: number; archived_at: string | null } }
-export type CreateIngredientResponse = { ingredient: { id: string; name: string; low_stock_threshold_g: number | null } }
-export type AdditionalCostResponse  = {
-  row: { id: string; label: string; amount_per_loaf: number; displayed: boolean; role: string }
-}
-export type SubscriptionResponse    = {
-  line: {
-    id: string; customer_id: string; default_type: string
-    default_flour_composition_id: string | null; default_recipe_id: string | null
-    default_product_id: string | null; default_quantity: number
-    active: boolean; note: string | null
-  }
-}
-export type CustomerResponse        = {
-  customer: {
-    id: string; code: number; name: string
-    phone: string | null; email: string | null; address: string | null
-    notes: string | null; kind: CustomerKind
-    archived_at: string | null; merged_into: string | null
-  }
-}
-export type RecipeResponse          = {
-  recipe: {
-    id: string; code: number; name: string
-    default_price: number | null; wholesale_price: number | null
-    archived_at: string | null
-  }
-}
-export type FlourCompositionResponse = {
-  flourComposition: {
-    id: string; code: number; name: string; archived_at: string | null
-  }
-}
+export type CreateProductResponse = { productId: string }
+export type RecordSaleResponse    = { saleId: string }
+export type MenuSectionResponse   = { section: { id: string; code: number; name: string; sort_order: number; archived_at: string | null } }
 
 export const api = {
-  stores: {
-    create: (body: CreateStoreInput)             => postJson<StoreResponse>('/api/stores', body),
-    update: (id: string, body: UpdateStoreInput) => patchJson<StoreResponse>(`/api/stores/${id}`, body),
-  },
   menuSections: {
     create: (body: CreateMenuSectionInput)             => postJson<MenuSectionResponse>('/api/menu-sections', body),
     update: (id: string, body: UpdateMenuSectionInput) => patchJson<MenuSectionResponse>(`/api/menu-sections/${id}`, body),
@@ -143,23 +83,6 @@ export const api = {
     create: (body: CreateProductInput)             => postJson<CreateProductResponse>('/api/products', body),
     update: (id: string, body: UpdateProductInput) => patchJson<{ ok: true }>(`/api/products/${id}`, body),
     delete: (id: string)                           => deleteJson<{ ok: true }>(`/api/products/${id}`),
-  },
-  inventory: {
-    adjust: (body: StockAdjustmentInput) => postJson<StockAdjustResponse>('/api/inventory/adjustments', body),
-  },
-  production: {
-    plan:       (body: PlanBakeInput)                  => postJson<{ bakeId: string }>('/api/production', body),
-    updatePlan: (id: string, body: UpdateBakePlanInput) => patchJson<{ ok: true }>(`/api/production/${id}`, body),
-    delete:     (id: string)                           => deleteJson<{ ok: true }>(`/api/production/${id}`),
-    record:     (id: string, body: RecordProductionInput) => postJson<{ movementCount: number }>(`/api/production/${id}/record`, body),
-  },
-  demand: {
-    create:      (body: CreateDemandOrderInput)             => postJson<CreateDemandOrderResponse>('/api/demand', body),
-    update:      (id: string, body: UpdateDemandOrderInput) => patchJson<{ ok: true }>(`/api/demand/${id}`, body),
-    delete:      (id: string)                               => deleteJson<{ ok: true }>(`/api/demand/${id}`),
-    pullSubs:    (body: PullSubscriptionsInput)             => postJson<PullSubscriptionsResponse>('/api/demand/subscriptions', body),
-    markMissing: (id: string, body: MarkMissingInput)       => postJson<{ marked: number }>(`/api/demand/${id}/missing`, body),
-    unmarkMissing: (id: string, body: MarkMissingInput)     => postJson<{ marked: number }>(`/api/demand/${id}/missing/undo`, body),
   },
   tabs: {
     /** Open tabs, for the board's offline reconcile. `no-store` and a caller-supplied signal:
@@ -184,49 +107,6 @@ export const api = {
     record:    (body: RecordSaleInput)              => postJson<RecordSaleResponse>('/api/sales', body),
     amendTip:  (id: string, tipUsd: number)         => patchJson<{ ok: true }>(`/api/sales/${id}/tip`, { tipUsd }),
     amendDate: (id: string, occurredAt: string)     => patchJson<{ ok: true }>(`/api/sales/${id}/date`, { occurredAt }),
-  },
-  receipts: {
-    create: (body: CreateReceiptInput) => postJson<CreateReceiptResponse>('/api/receipts', body),
-    delete: (id: string)               => deleteJson<{ ok: true }>(`/api/receipts/${id}`),
-    items: {
-      updateRemaining: (receiptId: string, itemId: string, remaining: number) =>
-        patchJson<{ ok: true }>(`/api/receipts/${receiptId}/items/${itemId}`, { remaining }),
-      delete: (receiptId: string, itemId: string) =>
-        deleteJson<{ ok: true }>(`/api/receipts/${receiptId}/items/${itemId}`),
-    },
-  },
-  ingredients: {
-    create: (body: CreateIngredientInput)             => postJson<CreateIngredientResponse>('/api/ingredients', body),
-    update: (id: string, body: UpdateIngredientInput) => patchJson<{ ok: true }>(`/api/ingredients/${id}`, body),
-  },
-  customers: {
-    create: (body: CreateCustomerInput)             => postJson<CustomerResponse>('/api/customers', body),
-    update: (id: string, body: UpdateCustomerInput) => patchJson<CustomerResponse>(`/api/customers/${id}`, body),
-    delete: (id: string)                            => deleteJson<{ ok: true }>(`/api/customers/${id}`),
-    get:    (id: string)                            => getJson<CustomerResponse>(`/api/customers/${id}`),
-    merge:  (id: string, body: MergeCustomersInput) => postJson<{
-      targetId: string; ordersMoved: number; subsMoved: number
-    }>(`/api/customers/${id}/merge`, body),
-  },
-  recipes: {
-    create: (body: CreateRecipeInput)             => postJson<RecipeResponse>('/api/recipes', body),
-    update: (id: string, body: UpdateRecipeInput) => patchJson<RecipeResponse>(`/api/recipes/${id}`, body),
-    delete: (id: string)                          => deleteJson<{ ok: true }>(`/api/recipes/${id}`),
-  },
-  flourCompositions: {
-    create: (body: CreateFlourCompositionInput)             => postJson<FlourCompositionResponse>('/api/flour-compositions', body),
-    update: (id: string, body: UpdateFlourCompositionInput) => patchJson<FlourCompositionResponse>(`/api/flour-compositions/${id}`, body),
-    delete: (id: string)                                    => deleteJson<{ ok: true }>(`/api/flour-compositions/${id}`),
-  },
-  additionalCosts: {
-    create: (body: CreateAdditionalCostInput)             => postJson<AdditionalCostResponse>('/api/additional-costs', body),
-    update: (id: string, body: UpdateAdditionalCostInput) => patchJson<AdditionalCostResponse>(`/api/additional-costs/${id}`, body),
-    delete: (id: string)                                  => deleteJson<{ ok: true }>(`/api/additional-costs/${id}`),
-  },
-  customerSubscriptions: {
-    create: (body: CreateSubscriptionInput)             => postJson<SubscriptionResponse>('/api/customer-subscriptions', body),
-    update: (id: string, body: UpdateSubscriptionInput) => patchJson<SubscriptionResponse>(`/api/customer-subscriptions/${id}`, body),
-    delete: (id: string)                                => deleteJson<{ ok: true }>(`/api/customer-subscriptions/${id}`),
   },
   dayCloses: {
     review: (id: string, reviewed: boolean) => patchJson<{ ok: true }>(`/api/day-closes/${id}`, { reviewed }),

@@ -2,18 +2,17 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, ShoppingBag, ClipboardList, Flame, Package, Settings } from 'lucide-react'
+import { ShoppingBag, History, Wallet, BarChart3, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AppRole } from '@/lib/auth/roles'
 
 const NAV = [
-  { href: '/overview',   label: 'Overview',   icon: LayoutDashboard },
-  { href: '/pos',        label: 'POS',        icon: ShoppingBag },
-  { href: '/demand',     label: 'Orders',     icon: ClipboardList },
-  { href: '/production', label: 'Production', icon: Flame },
-  { href: '/stock',      label: 'Stock',      icon: Package },
-  // Settings is the whole cost model + config surface — owner only.
-  { href: '/settings',   label: 'Settings',   icon: Settings, ownerOnly: true },
+  { href: '/pos',         label: 'POS',       icon: ShoppingBag },
+  { href: '/pos/history', label: 'History',   icon: History },
+  { href: '/day-close',   label: 'Day close', icon: Wallet },
+  { href: '/stats',       label: 'Stats',     icon: BarChart3, ownerOnly: true },
+  // Settings is the catalog + config surface — owner only.
+  { href: '/settings',    label: 'Settings',  icon: Settings, ownerOnly: true },
 ]
 
 export default function BottomNav({ role }: { role?: AppRole | null }) {
@@ -23,7 +22,7 @@ export default function BottomNav({ role }: { role?: AppRole | null }) {
     <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-stone-200 safe-bottom">
       <div className="flex">
         {NAV.filter(n => !n.ownerOnly || role === 'owner').map(({ href, label, icon: Icon }) => {
-          const active = pathname.startsWith(href)
+          const active = href === '/pos' ? pathname === '/pos' : pathname.startsWith(href)
           return (
             <Link
               key={href}

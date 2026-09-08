@@ -18,12 +18,10 @@ import { join } from 'node:path'
 
 const API = join(process.cwd(), 'app', 'api')
 
-/** Cost model, catalog, config, and money amendments that move a closed boundary. */
+/** Catalog, config, and money amendments that move a closed boundary. */
 const OWNER_ONLY = [
-  'additional-costs', 'customer-subscriptions',
-  'flour-compositions', 'ingredients', 'menu-sections',
-  'products', 'receipts', 'recipes', 'stores',
-  'customers/[id]',            // read/mutate/merge one customer
+  'menu-sections',
+  'products',
   'sales/[id]/date',           // moves a sale across a reconciliation boundary
 ]
 
@@ -47,10 +45,8 @@ const IN_HANDLER_GATED: Record<string, string[]> = {
  * especially: they are what the offline outbox replays.
  */
 const MUST_STAY_OPEN = [
-  'sales/route.ts', 'sales/[id]/tip', 'tabs', 'demand',
-  'production', 'inventory/adjustments',
+  'sales/route.ts', 'sales/[id]/tip', 'tabs',
   'day-closes/route.ts',       // the cashier submits the count
-  'customers/route.ts',        // taking an order needs a customer
 ]
 
 function routeFiles(dir: string, acc: string[] = []): string[] {
@@ -78,7 +74,8 @@ const ownerGateCount = (body: string) =>
 
 describe('API route role gates', () => {
   it('finds route files at all (guards against a silently empty sweep)', () => {
-    expect(files.length).toBeGreaterThan(30)
+    // The POS surface: tabs (9), sales (3), day-closes (2), menu-sections (2), products (2), sign-out (1).
+    expect(files.length).toBeGreaterThanOrEqual(19)
   })
 
   for (const prefix of OWNER_ONLY) {

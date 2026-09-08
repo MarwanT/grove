@@ -48,7 +48,7 @@ export async function requireRole(required: AppRole): Promise<void> {
       'change to your account. Please retry in a moment.',
     )
   }
-  if (!roleSatisfies(lookup.role, required)) redirect('/overview')
+  if (!roleSatisfies(lookup.role, required)) redirect('/pos')
 }
 
 /** Convenience for the many owner-only settings/finance pages. */

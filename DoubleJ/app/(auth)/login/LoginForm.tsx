@@ -35,7 +35,7 @@ export default function LoginForm() {
       return
     }
 
-    router.push('/overview')
+    router.push('/pos')
     router.refresh()
   }
 

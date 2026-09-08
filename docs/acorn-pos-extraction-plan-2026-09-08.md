@@ -598,3 +598,10 @@ For the DoubleJ owner conversation. Not a build list.
 - Module UI: the POS banner shows "Day <date> still open" once the calendar date has moved past the open day; the day-close page defaults to the open day; a same-date sale after a close keeps today's behaviour (the close is stale-flagged; recount repairs it).
 - Tests: pure `businessDateOf` helper tests (bite: a sale at 01:30 after an unclosed day lands on that day; the same sale after a close lands on the new date); SQL proofs on DoubleJ dev; a golden-replay case for Mallool showing calendar-date equivalence when no day spans midnight.
 - Rough cost: +1 day in Stage 1.
+
+### Domain update (2026-09-08, later)
+
+`techycorn.com` was available on RDAP for `.com`, `.io`, `.net`, `.app` and `.dev`; Marwan is
+buying `techycorn.com`. Supersedes the `doublej.mallool.com` choice above: DoubleJ at
+`https://doublej.techycorn.com`, auth email from `noreply@techycorn.com` via Resend. Stage 2
+steps 2.1 and 2.9 use these values; nothing in Stage 1 waits on the purchase.

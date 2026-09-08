@@ -231,11 +231,14 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
   banner on the POS after midnight and the close screen defaulting to the open day. For a
   host that closes before midnight (Mallool) the rule reduces to the calendar date, which
   is what the Stage 3 golden replay must show.
-- **DoubleJ URL and email**: `https://doublej.mallool.com` on the `doublej` Worker (Mallool's
-  DNS is already on Cloudflare), Supabase Site URL and allow-list set to it, auth email sent
-  through the existing Resend sender `noreply@mallool.com`. Marwan owns no Acorn domain yet.
-  Caveat recorded: the app origin is sticky — moving to another domain later means every
-  till reinstalls the PWA and drains its offline queue first.
+- **Domain**: Marwan is buying `techycorn.com` (Cloudflare Registrar; decided 2026-09-08,
+  purchase pending) as the Acorn domain for every host. DoubleJ runs at
+  `https://doublej.techycorn.com` on the `doublej` Worker; auth email is sent through Resend
+  from `noreply@techycorn.com` (domain verification in Resend, three DNS records in
+  Cloudflare, done before the Supabase email templates are set). The earlier
+  `doublej.mallool.com` choice is superseded. The domain is needed only at Stage 2 steps
+  2.1 and 2.9; Stage 1 and DoubleJ's dev project do not depend on it. Caveat: the app
+  origin is sticky — every till's offline queue and PWA install are bound to it.
 
 ## Open decisions
 

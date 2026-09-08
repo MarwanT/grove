@@ -21,10 +21,12 @@ A third project lives outside Grove and is central to both:
 ## Status (2026-09-08)
 
 Plan approved 2026-09-08: `docs/acorn-pos-extraction-plan-2026-09-08.md`; Stage 1 planned in
-`docs/acorn-pos-stage1-plan-2026-09-08.md` and executed on `feature/stage1-acorn-pos`
-(18 commits: the package with its four layers, the SQL baseline and 14 proofs, the
-`acorn-pos` CLI, the templates, the docs; DoubleJ fully mounted and building). The contract
-as landed: `docs/acorn-pos-contract-2026-09-08.md` → `Acorn/packages/pos/docs/*.md`.
+`docs/acorn-pos-stage1-plan-2026-09-08.md` and **done**: `feature/stage1-acorn-pos` (the
+package with its four layers, the SQL baseline and 14 proofs, the `acorn-pos` CLI, the
+templates, the docs; DoubleJ fully mounted and building) was merged `--no-ff` into
+`development` on 2026-09-09 after review round 1 (3 major, 7 medium, 9 minor — all in-scope
+items fixed; see the two `REVIEW-LOG.md`). The contract as landed:
+`docs/acorn-pos-contract-2026-09-08.md` → `Acorn/packages/pos/docs/*.md`.
 
 Next step: Stage 2 (plan §5.2) on Marwan's explicit go — the DoubleJ Supabase projects
 and env values (MANUAL), `npx acorn-pos render --prod-ref … --dev-ref …`, the backup

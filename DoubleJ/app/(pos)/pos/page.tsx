@@ -1,7 +1,5 @@
 import { createAdminClient } from '@/lib/supabase-admin'
 import { listPosSales, getDayClose } from '@/lib/domain/ledger/service'
-import { demandByProduct } from '@/lib/domain/orders/service'
-import { onHandMap } from '@/lib/domain/inventory/movements'
 import { listMenuSections } from '@/lib/queries/reference'
 import { beirutDayStartIso, todayInBeirut } from '@/lib/utils'
 import PosHome from './PosHome'
@@ -25,8 +23,10 @@ export default async function PosPage() {
     (supabase as any).from('products').select('id, name, cost_class, section_id, retail_price')
       .is('archived_at', null).eq('menu_visible', true).order('name'),
     listMenuSections(supabase),
-    demandByProduct(supabase),
-    onHandMap(supabase),
+    // Reserved / on-hand come from the host's stock port once it exists (Stage 1, ports
+    // commit); until then the oversell warning has nothing to warn about.
+    Promise.resolve(new Map<string, number>()),
+    Promise.resolve(new Map<string, number>()),
     // Today's POS total for the banner. Resilient: never break the POS if this read fails.
     listPosSales(supabase, beirutDayStartIso()).catch(() => []),
     // Has the drawer already been counted for today? A sale after that invalidates the

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/types'
-import { loadCostContext, productUnitCost } from '@/lib/domain/products/cost'
+import { zeroCostPort, type CostPort } from '@/lib/domain/products/costPort'
 import type {
   OpenTabInput, UpdateTabInput, AddTabItemInput, UpdateTabItemInput, CheckoutTabInput,
   PayTabItemsInput,
@@ -167,7 +167,9 @@ export async function removeItem(sb: SB, tabId: string, itemId: string): Promise
  * record_sale + the close in one transaction). Idempotent: an already-closed tab
  * returns its recorded sale without re-posting.
  */
-export async function checkoutTab(sb: SB, tabId: string, input: CheckoutTabInput): Promise<{ saleId: string }> {
+export async function checkoutTab(
+  sb: SB, tabId: string, input: CheckoutTabInput, ports: { cost: CostPort } = { cost: zeroCostPort },
+): Promise<{ saleId: string }> {
   const { data: tab, error: tabErr } = await sb
     .from('tabs')
     .select(`status, sale_id, ${ITEM_EMBED}`)
@@ -182,7 +184,7 @@ export async function checkoutTab(sb: SB, tabId: string, input: CheckoutTabInput
   const items = (tab.tab_items ?? []) as any[]
   if (items.length === 0) throw new TabServiceError('This tab has no items to check out.', 409)
 
-  const ctx = await loadCostContext(sb)
+  const cost = await ports.cost(sb)
   const lines = items.map(i => ({
     // checkout_tab revalidates (tab_item_id, qty) against the tab INSIDE its lock — the
     // pricing read above happens before it, and a concurrent split payment can shrink the
@@ -192,7 +194,7 @@ export async function checkoutTab(sb: SB, tabId: string, input: CheckoutTabInput
     label:          i.product_id ? null : (i.label ?? i.product?.name ?? 'Custom item'),
     qty:            Number(i.qty),
     unit_price_usd: Number(i.unit_price_usd ?? 0),
-    unit_cost_usd:  i.product_id ? productUnitCost(i.product_id, ctx) : 0,   // custom = no COGS
+    unit_cost_usd:  i.product_id ? cost.unitCost(i.product_id) : 0,   // custom = no COGS
   }))
 
   const subtotal = lines.reduce((s, l) => s + l.qty * l.unit_price_usd, 0)
@@ -241,7 +243,7 @@ export async function checkoutTab(sb: SB, tabId: string, input: CheckoutTabInput
  * on each so the pay_tab_items RPC can decrement the right lines in the same transaction.
  */
 export async function payTabItems(
-  sb: SB, tabId: string, input: PayTabItemsInput,
+  sb: SB, tabId: string, input: PayTabItemsInput, ports: { cost: CostPort } = { cost: zeroCostPort },
 ): Promise<{ saleId: string; tabClosed?: boolean; alreadyRecorded?: boolean }> {
   // The REPLAY check comes before every pre-check, or the pre-checks defeat the RPC's own
   // idempotency: pay_tab_items was built so a lost-response re-tap is a true no-op
@@ -272,7 +274,7 @@ export async function payTabItems(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const items = (tab.tab_items ?? []) as any[]
   const byId = new Map(items.map(i => [i.id as string, i]))
-  const ctx = await loadCostContext(sb)
+  const cost = await ports.cost(sb)
 
   const lines = input.lines.map(sel => {
     const it = byId.get(sel.tabItemId)
@@ -284,7 +286,7 @@ export async function payTabItems(
       label:          it.product_id ? null : (it.label ?? it.product?.name ?? 'Custom item'),
       qty:            sel.qty,
       unit_price_usd: Number(it.unit_price_usd ?? 0),
-      unit_cost_usd:  it.product_id ? productUnitCost(it.product_id, ctx) : 0,
+      unit_cost_usd:  it.product_id ? cost.unitCost(it.product_id) : 0,
     }
   })
 

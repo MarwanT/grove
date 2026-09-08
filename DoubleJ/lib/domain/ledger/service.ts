@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/types'
-import { loadCostContext, productUnitCost } from '@/lib/domain/products/cost'
+import { zeroCostPort, type CostPort } from '@/lib/domain/products/costPort'
 import type { RecordSaleInput, CloseDayInput, AmendDayCloseInput } from './schema'
 import type { SaleRevenueSummary, DayClose } from './types'
 import type { CashAmounts } from './dayClose'
@@ -22,18 +22,19 @@ export type RecordSaleResult = { saleId: string }
 
 /**
  * Record a POS sale atomically (sale + lines + pool decrement + fulfilled_qty +
- * ledger revenue) via the `record_sale` RPC. Per-line COGS is computed here from
- * the product cost model — produced (recipe+overhead+labor), resale (buy price),
- * assembled (recursive BOM) — and frozen onto sale_lines. Idempotent on `id`, so a
+ * ledger revenue) via the `record_sale` RPC. Per-line COGS comes from the host's cost
+ * port (`ports.cost`) and is frozen onto sale_lines. Idempotent on `id`, so a
  * retry (or the Slice-5 outbox replay) with the same id never double-posts.
  */
-export async function recordSale(sb: SB, input: RecordSaleInput): Promise<RecordSaleResult> {
-  const ctx = await loadCostContext(sb)
+export async function recordSale(
+  sb: SB, input: RecordSaleInput, ports: { cost: CostPort } = { cost: zeroCostPort },
+): Promise<RecordSaleResult> {
+  const cost = await ports.cost(sb)
   const lines = input.lines.map(l => ({
     product_id:     l.productId,
     qty:            l.qty,
     unit_price_usd: l.unitPrice,
-    unit_cost_usd:  productUnitCost(l.productId, ctx),
+    unit_cost_usd:  cost.unitCost(l.productId),
   }))
 
   const subtotal = lines.reduce((s, l) => s + l.qty * l.unit_price_usd, 0)

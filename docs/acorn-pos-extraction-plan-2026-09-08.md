@@ -585,3 +585,16 @@ For the DoubleJ owner conversation. Not a build list.
 | 12 | Copy and commit the agents | Done in Stage 0 |
 | 13 | Fine | — |
 | 14 | Yes | Layering enforced and gates in core at Stage 1; headless API later |
+
+### Follow-up answers (2026-09-08, later)
+
+| # | Marwan's answer | Effect on the plan |
+|---|---|---|
+| 4 | **Explicit open-until-closed** business day (cutover hour declined) | Stage 1 scope change, see below |
+| 6 | `doublej.mallool.com`; no Acorn domain owned | Stage 2 steps 2.1 and 2.9: Site URL `https://doublej.mallool.com`, custom domain on the `doublej` Worker, Resend sender `noreply@mallool.com` reused. Pushback and caveat recorded in `CLAUDE.md` Decided |
+
+**Business-day model (Stage 1 addition to §5.1 step 1.5 and step 1.6).**
+- Module SQL: `acorn_pos_business_date(p_at timestamptz) returns date` — the most recent `business_date` present in `sales` with no `day_closes` row is the open day; if none, the local calendar date of `p_at` (via `acorn_pos_settings.time_zone`). `record_sale`, `checkout_tab`, `pay_tab_items`, `sync_tab` (tab open) stamp `business_date` on `sales`, `ledger_entries` and `tabs`; `close_day`, `amend_day_close`, `day_expected` and `mark_day_close_stale` key on the column; `amend_sale_date` sets `business_date` explicitly and moves `occurred_at` with it; the open-tab guard in `close_day` becomes `tabs.business_date = p_business_date and status = 'open'`.
+- Module UI: the POS banner shows "Day <date> still open" once the calendar date has moved past the open day; the day-close page defaults to the open day; a same-date sale after a close keeps today's behaviour (the close is stale-flagged; recount repairs it).
+- Tests: pure `businessDateOf` helper tests (bite: a sale at 01:30 after an unclosed day lands on that day; the same sale after a close lands on the new date); SQL proofs on DoubleJ dev; a golden-replay case for Mallool showing calendar-date equivalence when no day spans midnight.
+- Rough cost: +1 day in Stage 1.

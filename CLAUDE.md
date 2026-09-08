@@ -220,20 +220,27 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
 - Accounts: the Supabase projects and the Cloudflare Worker live under Marwan's accounts;
   he pays and recharges the owner.
 - Name: Acorn is the software brand; `acorn.mallool.com` is Mallool's deployment of it.
+- **Business day = explicit open-until-closed** (decided 2026-09-08 after pushback; the
+  cutover-hour alternative was declined). A business day starts with the first sale after
+  the last close and ends at `close_day`; a sale after midnight before the close belongs to
+  the open day, a sale after the close starts a new day dated by the local calendar. Every
+  `sales`, `ledger_entries` and `tabs` row is stamped with its `business_date` at write time
+  by the module's SQL; `day_expected`, `close_day`, the stale trigger and `amend_sale_date`
+  key on that column, not on `occurred_at::date`. Accepted hazard: a forgotten close lets
+  the next day's trade pile onto the open day; mitigations are a "day <date> still open"
+  banner on the POS after midnight and the close screen defaulting to the open day. For a
+  host that closes before midnight (Mallool) the rule reduces to the calendar date, which
+  is what the Stage 3 golden replay must show.
+- **DoubleJ URL and email**: `https://doublej.mallool.com` on the `doublej` Worker (Mallool's
+  DNS is already on Cloudflare), Supabase Site URL and allow-list set to it, auth email sent
+  through the existing Resend sender `noreply@mallool.com`. Marwan owns no Acorn domain yet.
+  Caveat recorded: the app origin is sticky — moving to another domain later means every
+  till reinstalls the PWA and drains its offline queue first.
 
 ## Open decisions
 
-- **Business day past midnight.** DoubleJ trades past midnight, so the calendar-date rule
-  breaks. Recommendation: a per-host cutover hour in `acorn_pos_settings` (for example
-  04:00), so a sale at 01:30 belongs to the previous business date with no button pressed,
-  and the day-close screen defaults to the business date still open. Alternative: an
-  explicit open/close state driven by the close button. Stage 1 work either way; Marwan to
-  confirm the approach.
 - How Mallool consumes `@acorn/pos` at Stage 3: a vendored `npm pack` tarball
   (recommended), Mallool joining the workspace, or GitHub Packages. Decided at Stage 3.
-- DoubleJ's app URL (a `workers.dev` address until a custom domain is wanted) and the
-  sending domain for auth email (a domain Marwan or the owner controls, verified in
-  Resend; SMTP must exist before the Supabase email templates can be set).
 - Tax and service charge: assumed all-inclusive menu prices with no VAT or service line at
   launch; confirm with the owner.
 - Brand assets: display name, a square logo (192 and 512 px), an accent colour.

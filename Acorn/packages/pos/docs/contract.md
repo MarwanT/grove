@@ -93,7 +93,10 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
 - **The settings row is load-bearing**: every function raises
   `ACORN_POS_SETTINGS_MISSING` without it. The bootstrap migration writes it; keep
   `time_zone` and `business_day_mode` equal to `lib/acorn-pos.ts`.
-- **Shipped migrations are immutable** (CHECKSUMS). A change is a new file.
+- **Shipped migrations are immutable** (CHECKSUMS). A change is a new file — from the first
+  database that applies them. Until DoubleJ's first `supabase db push` no database has, so
+  a defect in the baseline is corrected in place and CHECKSUMS re-pinned (round 2 did this)
+  rather than carried into every future host's history as a fourth file.
 - **Every server-side tab mutation goes through `api.tabs.*`** in `core/client`, which
   runs the attempt gate; a custom UI must not call the routes directly.
 - **The service worker and the mount files are generated**; `npx acorn-pos sync --check`

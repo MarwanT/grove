@@ -127,7 +127,7 @@ describe('applyPaidLines', () => {
   it('does not notify when there was nothing to write', async () => {
     const seen = vi.fn()
     const unsub = onTabsChange(seen)
-    await applyPaidLines('cccccccc-0000-4000-8000-000000000009', [{ itemId: 'x', qty: 1 }], null)
+    await applyPaidLines('cccccccc-0000-4000-8000-000000000009', [{ itemId: 'x', qty: 1 }], crypto.randomUUID())
     unsub()
     expect(seen).not.toHaveBeenCalled()
   })

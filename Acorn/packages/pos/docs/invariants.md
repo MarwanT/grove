@@ -172,6 +172,10 @@ thin authedRoute wrapper — so even a blind re-tap cannot double-charge; the pr
 (`GET /api/tabs/[id]/payments/[saleId]`) is the side-effect-free question the Resolve
 flow is built on.
 
+**`amend_sale_tip` asks the same verdict**: a tip on a reopened (superseded) sale raises
+`SALE_SUPERSEDED` → 409 ("reload the bill"); otherwise it would put cash back into
+`day_expected` for a sale the history hides (round 2, R2-2).
+
 **The replay verdict is `record_sale`'s** — the one function both money paths share: a
 replayed id whose prior sale is LIVE returns idempotently (nothing re-posted); one
 superseded by `reopen_tab` raises `SALE_SUPERSEDED` → 409 on both `checkout_tab` and

@@ -86,7 +86,7 @@ describe('the attempt lifecycle', () => {
     const out = await applyPaidLines(TAB, [{ itemId: A, qty: 1 }], SALE, false)
     expect(out).toEqual({ applied: false, reason: 'row-closed' })
     expect((await getLocal(TAB))!.paymentAttempt).toBeFalsy()
-    expect(await applyPaidLines('11111111-2222-4000-8000-0000000000ff', [], null, false))
+    expect(await applyPaidLines('11111111-2222-4000-8000-0000000000ff', [], crypto.randomUUID(), false))
       .toEqual({ applied: false, reason: 'row-missing' })
   })
 

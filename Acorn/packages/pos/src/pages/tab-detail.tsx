@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
-import { createAdminClient } from '../server'
+import { getAcornPos, createAdminClient } from '../server'
 import { getTab, listTabSales } from '../core/tabs'
 import { currentBusinessDate } from '../core/ledger'
 import { listMenuSections } from '../core/menu'
@@ -15,7 +15,10 @@ type Ctx = { params: Promise<{ id: string }> }
 export default async function TabDetailPage({ params }: Ctx) {
   const { id } = await params
   const supabase = createAdminClient()
-  const businessDate = await currentBusinessDate(supabase)
+  const { calendar } = getAcornPos()
+  // Resilient like the POS: a bill must open even if this read fails; the fallback only
+  // changes the checkout date's default.
+  const businessDate = await currentBusinessDate(supabase).catch(() => calendar.today())
 
   const [tab, productsRes, sections, tabSales] = await Promise.all([
     getTab(supabase, id) as Promise<any>,

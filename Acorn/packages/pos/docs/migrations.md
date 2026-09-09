@@ -49,9 +49,25 @@ between days — the same attestation principle as `day_closes.expected_*`).
 The stamp trigger (`before insert` on `sales` and `tabs`) fills a null `business_date`
 and, in explicit mode, sets `open_business_date` when nothing is open and the day has no
 close yet. A writer that sets `business_date` itself (a backdated sale) opens nothing.
-`record_sale` and `close_day` lock the settings row at entry, so a sale and a close
-never interleave. `close_day` clears the open day when it closes it; `amend_day_close`
+`record_sale` and `close_day` lock the settings row at entry, and `reopen_tab`,
+`amend_sale_tip` and `amend_sale_date` lock it after their own row lock (tab or sale first,
+then settings — the one order every path uses), so no ledger writer can land between a
+close's expected read and its insert; before round 2 those three could, and the stale
+trigger fired before the close row existed and flagged nothing. `close_day` clears the open day when it closes it; `amend_day_close`
 stamps `amended_at` and leaves `closed_at` (rule 2 keys on it).
+
+## Verdicts the functions raise
+
+`SALE_SUPERSEDED` (`record_sale` replay of a reopened sale; `amend_sale_tip` on one),
+`TAB_CHANGED` (a checkout whose distinct line ids, quantities, products or — where the tab
+holds one — unit prices no longer match the tab), `TAB_VOID` and `TAB_EMPTY`
+(`checkout_tab`), `LBP_RATE_REQUIRED` (`record_sale`: an LBP sale needs a rate or its
+native amount, or `day_expected` would drop it from both currencies), `Paying a
+non-positive quantity.` / `Paying more than is on the tab.` (`pay_tab_items`),
+`ACORN_POS_SETTINGS_MISSING`, `Cannot close a future date`, `Close <day> first …`,
+`Resolve N open tab(s) …`. The TypeScript services map the first four to 409; a host
+calling the functions directly gets the same answers, which is the point — the module's
+zod schemas refuse most of these earlier, the SQL refuses them for everyone.
 
 ## Deltas a Mallool reader will notice (for the Stage 3 diff and golden replay)
 
@@ -95,12 +111,22 @@ commit that touches SQL and record the result in the commit message.
 | 12 | every explicit-mode case of the design, plus the gap-day case the proofs found |
 | 13 | channel filters and the channel-agnostic aggregate |
 | 14 | convergence from Mallool's column set with rows near midnight: local dates, never `current_date` |
+| 90–93 | round 2 (reviewer B): double-charge, lost-sale, wrong-day and stale-close scenario batteries — retries after reopens, a checkout straddling a close, the six-writer stale census, repeated amends |
+| 95 | round 2 regressions: every finding R2-2 … R2-9 asserting the fixed behaviour |
+| 96 | round 2: `anon` and `authenticated` made to actually run 19 functions and DML on all nine tables with rows present — zero leaks; both roles keep Supabase's default DML grants, so RLS-with-zero-policies is the only lock and the proof also fails if any table loses it |
+| 97 | round 2: the three files applied a THIRD time over live data (an open explicit day, a stale close, an open tab) — row counts, content hashes, state, function and trigger counts unchanged |
 
 **Proof 15 — the sale/close race**, run by hand on 2026-09-08: session A held the
 settings-row lock inside `record_sale` (`pg_sleep 6`); session B's `close_day` waited on
 `Lock / transactionid` (visible in `pg_stat_activity`); after A committed, B's close read
 expected = 5 including A's sale, variance 0, not stale. In the opposite order the sale
 waits, is stamped on the closed day by rule 2, and stale-flags the close.
+
+**R2-1 — the three writers versus `close_day`**, run by hand on 2026-09-09 after the fix:
+session A held `amend_sale_tip` open in a transaction (the settings lock taken after the
+sale row); session B's `close_day` waited on `Lock / transactionid`; after A committed, B's
+close read expected including the tip, variance 0, not stale. Before the fix the same
+sequence closed the day on the old total with `stale_at` null.
 
 **Two DST facts** (from the tz database, not the plan's sketch): Lebanon's DST ends
 2026-10-25 00:00 EEST, clocks fall back to 23:00 EET, so `2026-10-24T21:30Z` is 23:30

@@ -637,7 +637,7 @@ export type MirrorOutcome =
   | { applied: false; reason: 'row-missing' | 'row-closed' | 'already-applied' }
 
 export async function applyPaidLines(
-  id: string, paid: { itemId: string; qty: number }[], saleId: string | null,
+  id: string, paid: { itemId: string; qty: number }[], saleId: string,   // the receipt: never optional
   serverClosed = false,
 ): Promise<MirrorOutcome> {
   const db = await getDB()

@@ -65,7 +65,8 @@ updateItem / removeItem / checkout / reopen` run the attempt gate** (`GATED_TAB_
 `getAcornPos()`, `createServerSupabaseClient()` (cookie session), `createAdminClient()`
 (secret key; every data read and write), `requireSession()`, `currentRole()`,
 `requireRole(role)`, `requireOwner()`, `authedRoute(schema, handler, { role? })` —
-the handler receives `{ supabase, body, params, user, actor, ports }`.
+the handler receives `{ request, supabase, user, body, params, role, ports }` (`role()` is a
+lazy lookup; call it only on the routes that gate in the handler).
 
 ## `@acorn/pos/api/*`
 One module per route with `GET`/`POST`/`PATCH`/`DELETE` exports (see `ROUTE_MANIFEST`).

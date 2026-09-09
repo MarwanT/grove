@@ -12,8 +12,14 @@ const paidOf = (s: PosSaleRow) => s.totalUsd + s.tipUsd
 export default async function PosHistoryPage() {
   const { calendar } = getAcornPos()
   const supabase = createAdminClient()
-  // Window from the Monday of ~4 weeks ago so every week shown is complete.
-  const sales = await listPosSales(supabase, calendar.weekStartIso(cutoffIso(28)))
+  // Window from the Monday of ~4 weeks ago so every week shown is complete — on the basis
+  // the list is grouped on. The fetch bounds occurred_at, but under explicit business days a
+  // sale rung at 00:30 belongs to the day before, so fetch one day wider and keep only the
+  // sales whose business date falls inside the window; otherwise the earliest week could
+  // show a stub of a single after-midnight sale filed on the Sunday before it.
+  const firstMonday = calendar.weekStartDay(cutoffIso(28))
+  const since = new Date(Date.parse(calendar.dayStartIso(firstMonday)) - 24 * 3600 * 1000).toISOString()
+  const sales = (await listPosSales(supabase, since)).filter(s => s.businessDate >= firstMonday)
 
   // A split-payment sale keeps its tab_id while the tab is still open (more to pay). Such a row
   // must NOT link to /pos/tables/[id] — that shows the live editor, not this payment's bill. Only

@@ -17,6 +17,8 @@ import { currentRole } from '../server'
 export default async function DayClosePage() {
   const supabase = createAdminClient()
   const { calendar, currencies } = getAcornPos()
+  // Deliberately NOT caught (the POS and the bill fall back to the calendar date): a wrong
+  // default here closes the wrong day, and a 500 is the better failure on this screen.
   const today = await currentBusinessDate(supabase)   // the open business day, not the calendar date
   const calendarToday = calendar.today()
 

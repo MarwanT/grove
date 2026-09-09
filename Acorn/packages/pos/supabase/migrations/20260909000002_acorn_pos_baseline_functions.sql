@@ -136,6 +136,13 @@ begin
   perform 1 from acorn_pos_settings where id = 1 for update;
   if not found then raise exception 'ACORN_POS_SETTINGS_MISSING'; end if;
 
+  -- An LBP sale with neither a rate nor its native amount would vanish from BOTH legs of
+  -- day_expected (the USD leg excludes it for being LBP; the LBP leg has nothing to sum).
+  -- The module's schemas refuse it before the RPC; a host path gets the same answer here.
+  if v_currency = 'lbp' and v_rate is null and nullif(p_sale->>'amount_original', '') is null then
+    raise exception 'LBP_RATE_REQUIRED';
+  end if;
+
   insert into sales
     (id, occurred_at, business_date, channel, currency, usd_lbp_rate,
      subtotal_usd, discount_usd, total_usd, tip_usd, note)
@@ -219,17 +226,34 @@ begin
   if v_status is null then
     raise exception 'Tab % not found', p_tab_id;
   end if;
-  if v_status <> 'open' then
-    return v_sale_id;   -- already closed/void: idempotent no-op
+  if v_status = 'void' then
+    raise exception 'TAB_VOID';   -- a cancelled tab has no sale to return: never a NULL "success"
   end if;
+  if v_status <> 'open' then
+    return v_sale_id;   -- already closed: idempotent no-op
+  end if;
+  if jsonb_array_length(coalesce(p_lines, '[]'::jsonb)) = 0 then
+    raise exception 'TAB_EMPTY';  -- the header total is independent of the lines by design; an
+  end if;                         -- empty checkout would book revenue against nothing
 
-  if (select count(*) from tab_items where tab_id = p_tab_id) <> jsonb_array_length(coalesce(p_lines, '[]'::jsonb))
+  -- The revalidation: the DISTINCT ids in p_lines must be exactly the tab's items (no
+  -- duplicate can stand in for a missing line), and every priced line must match the live
+  -- row's qty, product and — when the tab holds one — unit price, so nothing removed,
+  -- added, re-quantified or re-priced since pricing can be recorded.
+  if (select count(*) from tab_items where tab_id = p_tab_id)
+       <> (select count(distinct l->>'tab_item_id') from jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) l)
+     or jsonb_array_length(coalesce(p_lines, '[]'::jsonb))
+       <> (select count(distinct l->>'tab_item_id') from jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) l)
      or exists (
        select 1
        from jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) l
        left join tab_items ti
          on ti.id = (l->>'tab_item_id')::uuid and ti.tab_id = p_tab_id
-       where ti.id is null or ti.qty <> (l->>'qty')::numeric
+       where ti.id is null
+          or ti.qty <> (l->>'qty')::numeric
+          or ti.product_id is distinct from nullif(l->>'product_id', '')::uuid
+          or (ti.unit_price_usd is not null
+              and ti.unit_price_usd <> coalesce(nullif(l->>'unit_price_usd', '')::numeric, 0))
      )
   then
     raise exception 'TAB_CHANGED';
@@ -281,6 +305,9 @@ begin
      for update;
     if v_have is null then
       raise exception 'An item is no longer on this tab — reload and try again.';
+    end if;
+    if coalesce((v_line->>'qty')::numeric, 0) <= 0 then
+      raise exception 'Paying a non-positive quantity.';   -- qty - (-n) would add units to the tab
     end if;
     if (v_line->>'qty')::numeric > v_have then
       raise exception 'Paying more than is on the tab.';
@@ -379,6 +406,13 @@ begin
     return;
   end if;
 
+  -- Serialise against close_day (the same row record_sale locks, taken AFTER the tab row —
+  -- the tab → settings order checkout_tab and pay_tab_items use). Without it this reversal
+  -- can land between close_day's expected read and its insert: the close books the old
+  -- total, the stale trigger fires before the close row exists and flags nothing, and the
+  -- day closes over a tab that is open again.
+  perform 1 from acorn_pos_settings where id = 1 for update;
+
   -- Reverse revenue + tip (the ledger trigger stale-flags the day's close).
   delete from ledger_entries where sale_id = v_sale_id and category in ('sale_revenue', 'tip');
 
@@ -401,22 +435,30 @@ end $$;
 create or replace function amend_sale_tip(p_sale_id uuid, p_tip_usd numeric) returns void
 language plpgsql as $$
 declare
-  v_currency text;
-  v_rate     numeric;
-  v_at       timestamptz;
-  v_bd       date;
-  v_note     text;
+  v_currency   text;
+  v_rate       numeric;
+  v_at         timestamptz;
+  v_bd         date;
+  v_note       text;
+  v_superseded timestamptz;
 begin
   if p_tip_usd is null or p_tip_usd < 0 then
     raise exception 'Tip must be >= 0';
   end if;
 
-  select currency, usd_lbp_rate, occurred_at, business_date, note
-    into v_currency, v_rate, v_at, v_bd, v_note
+  select currency, usd_lbp_rate, occurred_at, business_date, note, superseded_at
+    into v_currency, v_rate, v_at, v_bd, v_note, v_superseded
     from sales where id = p_sale_id for update;
   if not found then
     raise exception 'Sale % not found', p_sale_id;
   end if;
+  -- A reopened sale's money was reversed; a tip on it would put cash back into
+  -- day_expected for a sale the history hides. The stale id loses, like a stale retry.
+  if v_superseded is not null then
+    raise exception 'SALE_SUPERSEDED';
+  end if;
+  -- Serialise against close_day (after the sale row, like reopen_tab after the tab row).
+  perform 1 from acorn_pos_settings where id = 1 for update;
 
   update sales set tip_usd = p_tip_usd where id = p_sale_id;
 
@@ -448,11 +490,15 @@ begin
   if not found then
     raise exception 'Sale % not found', p_sale_id;
   end if;
+  -- Serialise against close_day (after the sale row).
+  perform 1 from acorn_pos_settings where id = 1 for update;
 
+  -- The tab follows its sale (closed_at AND business_date), so the Tables history, the
+  -- sale and close_day's open-tab guard agree on the day.
   v_bd := acorn_pos_local_date(p_occurred_at);
   update sales          set occurred_at = p_occurred_at, business_date = v_bd where id      = p_sale_id;
   update ledger_entries set occurred_at = p_occurred_at, business_date = v_bd where sale_id = p_sale_id;
-  update tabs           set closed_at   = p_occurred_at                       where sale_id = p_sale_id;
+  update tabs           set closed_at   = p_occurred_at, business_date = v_bd where sale_id = p_sale_id;
 end $$;
 
 -- ── Day close ────────────────────────────────────────────────────────────────

@@ -15,8 +15,13 @@ export const PATCH = authedRoute(schema, async ({ supabase, params, body }) => {
   const { error } = await (supabase as any)
     .rpc('amend_sale_tip', { p_sale_id: params.id, p_tip_usd: body.tipUsd })
   if (error) {
-    // amend_sale_tip raises 'Sale % not found' → 404; don't leak raw driver errors otherwise.
-    const notFound = /not found/i.test(error.message ?? '')
+    // amend_sale_tip raises 'Sale % not found' → 404 and SALE_SUPERSEDED (the sale was
+    // reopened since this bill was rendered) → 409; don't leak raw driver errors otherwise.
+    const msg = error.message ?? ''
+    if (/SALE_SUPERSEDED/.test(msg)) {
+      return NextResponse.json({ error: 'This sale was reopened — reload the bill and edit the tip on the current one.' }, { status: 409 })
+    }
+    const notFound = /not found/i.test(msg)
     return NextResponse.json(
       { error: notFound ? 'Sale not found' : 'Could not update the tip' },
       { status: notFound ? 404 : 500 },

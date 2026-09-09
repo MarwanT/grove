@@ -7,7 +7,7 @@ current priority. Stub until Stages 1–2 of `../docs/acorn-pos-extraction-plan-
 
 | Runtime | Command | Public vars from | Server-only vars from |
 |---|---|---|---|
-| Local dev | `npm run dev` (port **8889**) | `.env.development` | `.env.development` |
+| Local dev | `npm run dev` (port **8889**) | `.env.development` (the local Supabase CLI stack, `supabase start`) | `.env.development` |
 | Local Worker | `npm run preview` | baked at build from `.env.production` | `.dev.vars` |
 | Deployed Worker | `npm run deploy` | baked at build from `.env.production` | `wrangler secret put` |
 
@@ -16,8 +16,8 @@ current priority. Stub until Stages 1–2 of `../docs/acorn-pos-extraction-plan-
 - `.env.local` loads in **both** dev and prod and overrides both, so it holds tooling
   secrets only (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`) — never a Supabase URL or key.
 - `next.config.ts` refuses to build when the URL points at the wrong project ref.
-- The dev port 8889 must match the DoubleJ Dev Supabase project's Site URL and redirect
-  allow-list, or every auth email links to whatever else is on that port.
+- The dev port 8889 must match the local stack's `site_url` and `additional_redirect_urls`
+  in `supabase/config.toml`, or every auth email links to whatever else is on that port.
 
 Variable names are in `.env.example` and `.dev.vars.example`. Values are never committed.
 
@@ -30,10 +30,12 @@ outside the repo (`~/Documents/WorkDocs/Clients/DoubleJ/db-backups`).
 
 ## Resources Marwan creates by hand (MANUAL)
 
-Supabase projects `DoubleJ` and `DoubleJ Dev` (signup disabled, Site URL, redirect
-allow-list, SMTP first, then the token-hash email templates), the first owner and cashier
-accounts, the Cloudflare Worker `doublej` and its `SUPABASE_SECRET_KEY` secret, the domain,
-and `~/.doublej/backup.env`. Never attempted from a session.
+The Supabase project `DoubleJ` (Free tier; signup disabled, Site URL
+`https://doublej.balloota.com`, redirect allow-list, SMTP through Resend first, then the
+token-hash email templates), the first owner and cashier accounts, the Cloudflare Worker
+`doublej` with its `SUPABASE_SECRET_KEY` secret and the custom domain `doublej.balloota.com`,
+and `~/.doublej/backup.env`. There is no hosted dev project: dev is the local Supabase CLI
+stack. Never attempted from a session.
 
 ## Conventions
 

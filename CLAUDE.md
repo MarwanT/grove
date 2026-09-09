@@ -244,14 +244,23 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
   banner on the POS after midnight and the close screen defaulting to the open day. For a
   host that closes before midnight (Mallool) the rule reduces to the calendar date, which
   is what the Stage 3 golden replay must show.
-- **Domain**: Marwan is buying `techycorn.com` (Cloudflare Registrar; decided 2026-09-08,
-  purchase pending) as the Acorn domain for every host. DoubleJ runs at
-  `https://doublej.techycorn.com` on the `doublej` Worker; auth email is sent through Resend
-  from `noreply@techycorn.com` (domain verification in Resend, three DNS records in
-  Cloudflare, done before the Supabase email templates are set). The earlier
-  `doublej.mallool.com` choice is superseded. The domain is needed only at Stage 2 steps
-  2.1 and 2.9; Stage 1 and DoubleJ's dev project do not depend on it. Caveat: the app
-  origin is sticky — every till's offline queue and PWA install are bound to it.
+- **Domain (decided 2026-09-10, supersedes the `techycorn.com` plan)**: Marwan bought
+  `balloota.com` on Cloudflare Registrar. DoubleJ runs at `https://doublej.balloota.com` on
+  the `doublej` Worker (custom domain attached to the Worker at deploy; Cloudflare writes the
+  DNS record). Mallool moves from `acorn.mallool.com` to `mallool.balloota.com` later, not
+  from Grove. Auth email goes through Resend from `noreply@balloota.com` (domain verified in
+  Resend, its DNS records in Cloudflare, done before the Supabase email templates are set).
+  Caveat unchanged: the app origin is sticky — every till's offline queue and PWA install are
+  bound to it, so the subdomain is chosen once.
+- **Supabase plan (decided 2026-09-10)**: Free tier, which allows two projects per account.
+  Both are production: Mallool prod and DoubleJ prod (created 2026-09-10). Mallool's hosted
+  dev project was deleted; both hosts' dev databases run on the local Supabase CLI stack
+  (Docker). Consequences: the "DoubleJ Dev" project in plan §5.2 steps 2.1–2.8 is the local
+  stack; the owner's soak test (2.9b) runs against prod before go-live and the data is wiped
+  with `scripts/reset-pos-data.sql` before the first real service; managed backups do not
+  exist on Free, so the nightly dump from Marwan's Mac is the backup — the upgrade trigger
+  for Pro (~$35/month for the two prods) is wanting backups that do not depend on that Mac.
+  Mallool's `refresh-dev.sh` needs re-pointing at a local stack: Mallool work, not Grove's.
 
 ## Open decisions
 

@@ -32,6 +32,16 @@ const stubClient = (result: { data?: { role: string } | null; error?: { message:
 })
 
 describe('fetchUserRole', () => {
+  it('reads the host-configured table and columns (RolesSource)', async () => {
+    const calls: unknown[] = []
+    const sb = { from: (t: string) => { calls.push(t); return { select: (c: string) => { calls.push(c); return {
+      eq: (col: string, v: string) => { calls.push(col, v); return { maybeSingle: () => Promise.resolve({ data: { app_role: 'owner' }, error: null }) } },
+    } } } } }
+    expect(await fetchUserRole(sb, 'u1', { table: 'staff', idColumn: 'user_id', roleColumn: 'app_role' }))
+      .toEqual({ status: 'resolved', role: 'owner' })
+    expect(calls).toEqual(['staff', 'app_role', 'user_id', 'u1'])
+  })
+
   it('resolves the stored role', async () => {
     expect(await fetchUserRole(stubClient({ data: { role: 'owner' } }), 'u1'))
       .toEqual({ status: 'resolved', role: 'owner' })

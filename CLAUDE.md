@@ -115,7 +115,9 @@ release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
 - Supabase: Postgres, auth, RLS. New-style publishable/secret keys; env var names
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`.
   Every data call goes through the secret-key server client; RLS is enabled with zero
-  policies; authorization is TypeScript at `authedRoute`/`requireRole`. Under that client
+  policies and DML on every table is granted to `service_role` explicitly (never default
+  privileges — they differ between Supabase images); authorization is TypeScript at
+  `authedRoute`/`requireRole`. Under that client
   `auth.uid()` is null and policies are skipped — actor ids are explicit parameters.
 - Migrations via the Supabase CLI, `<YYYYMMDDHHMMSS>_name.sql`, `supabase db push`. Each
   host has its own Supabase project with a dev/prod split: `.env.development` and

@@ -28,7 +28,12 @@ Reads: `list_pos_sales`, `list_quick_sales`, `sales_revenue_cogs`, `top_products
 
 All are `revoke all … from public, anon, authenticated; grant execute … to
 service_role`: the browser can call nothing; the host's server (secret key) calls
-everything. Supabase grants EXECUTE to public on a new function by default — a host
+everything. The nine tables and two sequences get the same treatment — DML granted to
+`service_role` explicitly, revoked from `anon` and `authenticated` — because Supabase's
+default privileges cannot be relied on in either direction: current Postgres images give
+`service_role` no DML on a table created by `postgres` (the first local run of DoubleJ hit
+`permission denied for table profiles`), and older images gave the browser roles full DML.
+RLS with zero policies stays on as the second lock. Supabase grants EXECUTE to public on a new function by default — a host
 adding a function must add the pair (the `alter default privileges` line is only a
 backstop for the migration role).
 

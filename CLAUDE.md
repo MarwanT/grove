@@ -28,10 +28,13 @@ templates, the docs; DoubleJ fully mounted and building) was merged `--no-ff` in
 items fixed; see the two `REVIEW-LOG.md`). The contract as landed:
 `docs/acorn-pos-contract-2026-09-08.md` → `Acorn/packages/pos/docs/*.md`.
 
-Next step: Stage 2 (plan §5.2) on Marwan's explicit go — the DoubleJ Supabase projects
-and env values (MANUAL), `npx acorn-pos render --prod-ref … --dev-ref …`, the backup
-script before the first `supabase db push`, brand assets, menu data, deploy, the owner's
-smoke test. Stage 3 (Mallool) is planned only. Update this file as decisions land.
+Stage 2 (plan §5.2) is in progress on `feature/stage2-doublej` (started 2026-09-14): the
+production project is wired and linked, the local dev stack is the dev database, the smoke
+test passed locally (four defects fixed), the menu is seeded from the owner's PDF, and the
+baseline plus the host bootstrap were pushed to production on 2026-09-14 after a backup.
+Next: the Worker deploy (`wrangler login`, the secret, the custom domain), the real accounts,
+the smoke on production, the owner's soak, the data reset, go-live, the handover doc.
+Stage 3 (Mallool) is planned only. Update this file as decisions land.
 
 ## Layout
 

@@ -126,7 +126,7 @@ export default function DayCloseForm({
             Counted {secondary.code.toUpperCase()}
           </label>
           <input
-            id="lbp" type="number" inputMode="numeric" step="1000" min="0"
+            id="lbp" type="number" inputMode="numeric" step="any" min="0"
             value={countedLbp} onChange={e => setCountedLbp(e.target.value)}
             className={inputClass} placeholder="0"
           />

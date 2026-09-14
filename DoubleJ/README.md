@@ -131,7 +131,10 @@ The SQL proofs live in the module (`../Acorn/packages/pos/scripts/db-proofs.sh`,
   later-timestamped file (`supabase migration new <name>`); it may add columns and triggers
   to module tables, never replace a module function. Apply to production with
   `supabase db push --linked` after a backup. `supabase migration list --linked` shows what
-  production has.
+  production has. **The CLI in this directory is linked to production**: a bare
+  `supabase db push` targets production, and `supabase db reset --linked` would wipe it —
+  the local stack is only ever touched through `supabase start` / `db reset` without
+  `--linked`.
 - **The menu** is host data in `supabase/seed/menu.sql`, idempotent by product name: edit a
   price there and re-run it, or edit in the app (Settings → Products) and keep the file as
   the record. Beverage prices were seeded at a provisional 90,000 LL/$ conversion and three
@@ -141,8 +144,8 @@ The SQL proofs live in the module (`../Acorn/packages/pos/scripts/db-proofs.sh`,
   `~/Library/Logs/doublej-backup.log`. It reads the Session-pooler connection string from
   `~/.config/doublej/backup.env` (`chmod 600`; the shape is `scripts/backup.env.example`).
   **Back up before ANY change to production**: the script must log `SUCCESS` before a
-  `supabase db push` or a data-mutating script. Nightly at 23:00 Fri–Sun once the plist is
-  installed: `cp scripts/com.doublej.dbbackup.plist ~/Library/LaunchAgents/ && launchctl
+  `supabase db push` or a data-mutating script. Every day at 04:00 (after the latest close of
+  an explicit business day) once the plist is installed: `cp scripts/com.doublej.dbbackup.plist ~/Library/LaunchAgents/ && launchctl
   load ~/Library/LaunchAgents/com.doublej.dbbackup.plist` (grant `/bin/bash` Full Disk
   Access if the backup folder is under `~/Documents`, or the retention prune fails).
 - **Before go-live**, after the owner's soak on production: `scripts/reset-pos-data.sql` wipes
@@ -175,7 +178,8 @@ DNS record). The app origin is sticky — every till's offline queue and PWA ins
 — so the subdomain is chosen once. Secrets: `npx wrangler secret put SUPABASE_SECRET_KEY`
 (the production key). First deployed 2026-09-14.
 
-Releases go through `npm run release -- <major|minor|patch>` (`scripts/release.sh`): tests →
+Releases go through `npm run release -- <major|minor|patch>` (`scripts/release.sh`) once a git
+remote exists (the script fetches `origin` first; there is none yet): tests →
 `wrangler whoami` → the linked ref is production → backup → pending migrations pushed →
 `--no-ff` merge to `main` → tag `doublej-vX.Y.Z` → deploy → push only if the deploy
 succeeded. Database before app, always.

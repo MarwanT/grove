@@ -22,3 +22,4 @@ One line per item, plus why. Not fixed inline — we decide together what moves 
 - The re-count form stays open after a successful save (the page re-renders with the new figures behind it); closing it on success would read better. Same as Mallool (smoke test 2026-09-14).
 - Mallool's two day-close forms carry the rate input's `min="1" step="100"`, so every real rate fails native validation there too and the form never submits (fixed here in round-2 smoke; Mallool is read-only from Grove — fix at Stage 3, or sooner in Mallool itself).
 - Mallool never rendered an owner "Mark reviewed" control although its RBAC doc names the review; the module now does. Stage 3 inherits the button.
+- `list_pos_sales` defaults to 2,000 rows; the four-week history would silently drop its oldest days in a very busy month (review round 3). Pre-existing from Mallool.

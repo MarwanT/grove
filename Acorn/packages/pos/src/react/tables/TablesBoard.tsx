@@ -484,7 +484,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online, businessDa
               <span>{tipUsd > 0 ? 'Paid' : 'Total'}</span><span className="tabular-nums">{formatUSD(paid)}</span>
             </div>
             {isLbp && c?.usdLbpRate != null && (
-              <p className="text-right text-xs text-stone-400 tabular-nums">≈ {(paid * c.usdLbpRate).toLocaleString()} LBP @ {c.usdLbpRate.toLocaleString()}/USD</p>
+              <p className="text-right text-xs text-stone-400 tabular-nums">≈ {Math.round(paid * c.usdLbpRate).toLocaleString()} LBP @ {c.usdLbpRate.toLocaleString()}/USD</p>
             )}
           </div>
         </div>
@@ -804,7 +804,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online, businessDa
               <span className="text-stone-500 text-sm">Total </span>
               <span className="text-lg font-semibold text-stone-900 tabular-nums">{formatUSD(total)}</span>
               {tipNum > 0 && <span className="text-sm text-stone-500"> +tip {formatUSD(tipNum)} = <span className="font-medium text-stone-700 tabular-nums">{formatUSD(total + tipNum)}</span></span>}
-              {currency === 'lbp' && rateNum > 0 && <span className="block text-xs text-stone-400 tabular-nums">≈ {((total + tipNum) * rateNum).toLocaleString()} LBP</span>}
+              {currency === 'lbp' && rateNum > 0 && <span className="block text-xs text-stone-400 tabular-nums">≈ {Math.round((total + tipNum) * rateNum).toLocaleString()} LBP</span>}
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setCheckout(false)} className="text-sm text-stone-500">Back</button>

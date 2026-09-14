@@ -15,7 +15,7 @@ where this contract was designed; this file is what landed.
 | `@acorn/pos/pages/*` | **pages** — server components for the screens | anything | server |
 | `@acorn/pos/middleware` | `createAuthMiddleware`, `MIDDLEWARE_MATCHER` | core | edge |
 | `@acorn/pos/manifest` | `ROUTE_MANIFEST`, `mountFileSource` | — | tooling |
-| `@acorn/pos/testing` | the four `assert*` host checks | manifest, middleware | vitest |
+| `@acorn/pos/testing` | the five `assert*` host checks | manifest, middleware | vitest |
 | `@acorn/pos/styles.css` | the one utility class the components need | — | — |
 
 ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.test.ts`).

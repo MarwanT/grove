@@ -15,10 +15,11 @@ if (process.env.NODE_ENV === "development" && supabaseUrl.includes(PROD_REF)) {
     "Remove NEXT_PUBLIC_SUPABASE_* from .env.local — dev values belong in .env.development.",
   );
 }
-if (process.env.NODE_ENV === "production" && LOCAL_HOSTS.some(h => supabaseUrl.includes(h))) {
+if (process.env.NODE_ENV === "production" && !supabaseUrl.includes(PROD_REF)) {
+  const where = LOCAL_HOSTS.some(h => supabaseUrl.includes(h)) ? "the LOCAL Supabase stack" : supabaseUrl ? "a project that is not DoubleJ" : "nothing (.env.production missing?)";
   throw new Error(
-    "NEXT_PUBLIC_SUPABASE_URL points at the LOCAL Supabase stack in a production build.\n" +
-    "Remove NEXT_PUBLIC_SUPABASE_* from .env.local — prod values belong in .env.production.",
+    `NEXT_PUBLIC_SUPABASE_URL points at ${where} in a production build.\n` +
+    "Production builds must use the DoubleJ project from .env.production; remove NEXT_PUBLIC_SUPABASE_* from .env.local.",
   );
 }
 

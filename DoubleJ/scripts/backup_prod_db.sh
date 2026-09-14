@@ -2,7 +2,7 @@
 # DoubleJ production DB backup — native pg_dump, no Docker. (Acorn POS template:
 # rendered by `npx acorn-pos render`; re-render rather than edit.)
 # Whole-DB logical dump (schema + data incl. auth/storage data), gzip-compressed.
-# Scheduled Fri/Sat/Sun 23:00 by ~/Library/LaunchAgents/com.doublej.dbbackup.plist.
+# Scheduled every day at 04:00 by ~/Library/LaunchAgents/com.doublej.dbbackup.plist.
 #
 # Exit non-zero on any dump failure so failures are visible in the log.
 set -uo pipefail

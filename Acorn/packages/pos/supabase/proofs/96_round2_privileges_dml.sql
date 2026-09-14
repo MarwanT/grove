@@ -142,6 +142,14 @@ begin
     and (has_table_privilege(r, c.oid, 'select') or has_table_privilege(r, c.oid, 'insert')
          or has_table_privilege(r, c.oid, 'update') or has_table_privilege(r, c.oid, 'delete'));
   assert v_missing is null, format('browser role holds a DML grant: %s', v_missing);
+  -- sequences and views too: hosted Supabase's default privileges grant the browser roles
+  -- `all on sequences`, so a future sequence would leak past a tables-only census.
+  select string_agg(c.relname || '/' || r, ', ') into v_missing
+  from pg_class c, unnest(array['anon','authenticated']) r
+  where c.relnamespace = 'public'::regnamespace
+    and ((c.relkind = 'S' and (has_sequence_privilege(r, c.oid, 'usage') or has_sequence_privilege(r, c.oid, 'select') or has_sequence_privilege(r, c.oid, 'update')))
+      or (c.relkind in ('v', 'm') and has_table_privilege(r, c.oid, 'select')));
+  assert v_missing is null, format('browser role holds a sequence/view grant: %s', v_missing);
   select string_agg(c.relname, ', ') into v_missing
   from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'

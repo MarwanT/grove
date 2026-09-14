@@ -12,6 +12,8 @@
 --   * The "Add" items are seeded as ordinary products in an Add-ons section, so an
 --     extra is a line on the bill; the POS has no modifier concept.
 -- Names keep the menu's wording; casing is normalised. Edit any of it in Settings → Products.
+-- A re-run updates section, price and visibility by name and never un-archives a product or
+-- section an owner archived in the app.
 
 insert into menu_sections (name, sort_order) values
   ('Bites',      1),
@@ -21,7 +23,7 @@ insert into menu_sections (name, sort_order) values
   ('Add-ons',    5),
   ('Desserts',   6),
   ('Beverages',  7)
-on conflict (name) do update set sort_order = excluded.sort_order, archived_at = null;
+on conflict (name) do update set sort_order = excluded.sort_order;
 
 with items (section, name, price, visible) as (values
   -- Bites on the wheel
@@ -76,4 +78,4 @@ select i.name, s.id, i.price, i.visible
 from items i join menu_sections s on s.name = i.section
 on conflict (name) do update
   set section_id = excluded.section_id, retail_price = excluded.retail_price,
-      menu_visible = excluded.menu_visible, archived_at = null;
+      menu_visible = excluded.menu_visible;

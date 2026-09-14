@@ -255,7 +255,7 @@ export default function TabDetailClient({
                 <span className="text-sm text-stone-500"> +tip {formatUSD(tipNum)} = <span className="font-medium text-stone-700 tabular-nums">{formatUSD(total + tipNum)}</span></span>
               )}
               {currency === 'lbp' && rateNum > 0 && (
-                <span className="block text-xs text-stone-400 tabular-nums">≈ {((total + tipNum) * rateNum).toLocaleString()} LBP</span>
+                <span className="block text-xs text-stone-400 tabular-nums">≈ {Math.round((total + tipNum) * rateNum).toLocaleString()} LBP</span>
               )}
             </div>
             <div className="flex items-center gap-2">
@@ -408,7 +408,7 @@ function Bill({ tab, subtotal, sale, versions, payments, canEditDate }: { tab: T
             </div>
             {isLbp && sale?.usd_lbp_rate != null && (
               <p className="text-right text-xs text-stone-400 tabular-nums">
-                ≈ {(paid * sale.usd_lbp_rate).toLocaleString()} LBP @ {sale.usd_lbp_rate.toLocaleString()}/USD
+                ≈ {Math.round(paid * sale.usd_lbp_rate).toLocaleString()} LBP @ {sale.usd_lbp_rate.toLocaleString()}/USD
               </p>
             )}
           </div>

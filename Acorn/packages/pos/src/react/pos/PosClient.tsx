@@ -303,7 +303,7 @@ export default function PosClient({ products, sections, businessDate }: { produc
               <span className="text-sm text-stone-500"> +tip {formatUSD(tipNum)} = <span className="font-medium text-stone-700 tabular-nums">{formatUSD(total + tipNum)}</span></span>
             )}
             {currency === 'lbp' && rateNum > 0 && (
-              <span className="block text-xs text-stone-400 tabular-nums">≈ {((total + tipNum) * rateNum).toLocaleString()} LBP</span>
+              <span className="block text-xs text-stone-400 tabular-nums">≈ {Math.round((total + tipNum) * rateNum).toLocaleString()} LBP</span>
             )}
           </div>
           <button

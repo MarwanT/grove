@@ -183,7 +183,7 @@ release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
 - **Service worker**: the dev flag is `/sw.js?dev=1`, never a hostname check; bump the
   cache name with any SW logic change. A dev port change must be mirrored into the
   Supabase project's Site URL and redirect allow-list.
-- **Host tests**: every host's vitest suite calls the four assertions from
+- **Host tests**: every host's vitest suite calls the five assertions from
   `@acorn/pos/testing` (`tests/acorn-pos.contract.test.ts`); the fix for any drift is
   `npx acorn-pos mount` / `sync` / `render`, never a hand edit of a generated file.
 - **SQL changes**: `Acorn/packages/pos/scripts/db-proofs.sh` (Docker) before every commit

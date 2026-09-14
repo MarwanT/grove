@@ -56,7 +56,7 @@ The Supabase project `DoubleJ` (Free tier; signup disabled, Site URL
 `https://doublej.balloota.com`, redirect allow-list, SMTP through Resend first, then the
 token-hash email templates), the first owner and cashier accounts, the Cloudflare Worker
 `doublej` with its `SUPABASE_SECRET_KEY` secret and the custom domain `doublej.balloota.com`,
-and `~/.doublej/backup.env`. There is no hosted dev project: dev is the local Supabase CLI
+and `~/.config/doublej/backup.env`. There is no hosted dev project: dev is the local Supabase CLI
 stack. Never attempted from a session.
 
 ## Conventions

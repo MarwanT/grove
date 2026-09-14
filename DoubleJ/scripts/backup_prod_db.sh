@@ -9,7 +9,7 @@ set -uo pipefail
 
 # ── Config (override via env if desired) ──────────────────────────────────────
 DEST_DIR="${DOUBLEJ_BACKUP_DIR:-$HOME/Documents/WorkDocs/Clients/DoubleJ/db-backups}"
-ENV_FILE="${DOUBLEJ_BACKUP_ENV:-$HOME/.doublej/backup.env}"
+ENV_FILE="${DOUBLEJ_BACKUP_ENV:-$HOME/.config/doublej/backup.env}"
 LOG_FILE="${DOUBLEJ_BACKUP_LOG:-$HOME/Library/Logs/doublej-backup.log}"
 RETENTION_DAYS="${DOUBLEJ_BACKUP_RETENTION_DAYS:-60}"
 PG_DUMP="${DOUBLEJ_PG_DUMP:-/opt/homebrew/opt/postgresql@17/bin/pg_dump}"

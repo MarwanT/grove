@@ -2,14 +2,14 @@
 # __APP_NAME__: refresh the DEV database with a copy of PRODUCTION business data (public schema
 # only, minus profiles). Dev auth logins and their roles are preserved. HARD-guarded so it can never write to prod.
 #
-# Reads two connection strings from ~/.__SLUG__/backup.env:
+# Reads two connection strings from ~/.config/__SLUG__/backup.env:
 #   __ENV_PREFIX___DB_URL       -> production   (source; only read here)
 #   __ENV_PREFIX___DEV_DB_URL   -> dev project  (target; its public data is wiped + reloaded)
 #
 # Usage: npm run refresh-dev
 set -uo pipefail
 
-ENV_FILE="${__ENV_PREFIX___BACKUP_ENV:-$HOME/.__SLUG__/backup.env}"
+ENV_FILE="${__ENV_PREFIX___BACKUP_ENV:-$HOME/.config/__SLUG__/backup.env}"
 PG_DUMP="${__ENV_PREFIX___PG_DUMP:-/opt/homebrew/opt/postgresql@17/bin/pg_dump}"
 PSQL="${__ENV_PREFIX___PSQL:-/opt/homebrew/opt/postgresql@17/bin/psql}"
 PROD_REF="__PROD_REF__"     # production — never a write target

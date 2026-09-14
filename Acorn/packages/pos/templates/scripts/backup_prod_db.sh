@@ -9,7 +9,7 @@ set -uo pipefail
 
 # ── Config (override via env if desired) ──────────────────────────────────────
 DEST_DIR="${__ENV_PREFIX___BACKUP_DIR:-$HOME/Documents/WorkDocs/Clients/__APP_NAME__/db-backups}"
-ENV_FILE="${__ENV_PREFIX___BACKUP_ENV:-$HOME/.__SLUG__/backup.env}"
+ENV_FILE="${__ENV_PREFIX___BACKUP_ENV:-$HOME/.config/__SLUG__/backup.env}"
 LOG_FILE="${__ENV_PREFIX___BACKUP_LOG:-$HOME/Library/Logs/__SLUG__-backup.log}"
 RETENTION_DAYS="${__ENV_PREFIX___BACKUP_RETENTION_DAYS:-60}"
 PG_DUMP="${__ENV_PREFIX___PG_DUMP:-/opt/homebrew/opt/postgresql@17/bin/pg_dump}"

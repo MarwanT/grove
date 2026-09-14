@@ -28,7 +28,9 @@ templates, the docs; DoubleJ fully mounted and building) was merged `--no-ff` in
 items fixed; see the two `REVIEW-LOG.md`). The contract as landed:
 `docs/acorn-pos-contract-2026-09-08.md` → `Acorn/packages/pos/docs/*.md`.
 
-Stage 2 (plan §5.2) is in progress on `feature/stage2-doublej` (started 2026-09-14): the
+Stage 2 (plan §5.2) is in progress; its first slice (`feature/stage2-doublej`, 15 commits) was
+merged `--no-ff` into `development` on 2026-09-15 after review round 3 (0 major, 4 medium,
+7 minor — all fixed), and the deployed Worker is built from `development`. On that slice: the
 production project is wired and linked, the local dev stack is the dev database, the smoke
 test passed locally (four defects fixed), the menu is seeded from the owner's PDF, and the
 baseline plus the host bootstrap were pushed to production on 2026-09-14 after a backup, and

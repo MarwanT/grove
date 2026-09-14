@@ -140,7 +140,7 @@ export default function DayCloseForm({
             Today&apos;s rate (LL per $)
           </label>
           <input
-            id="rate" type="number" inputMode="numeric" step="100" min="1"
+            id="rate" type="number" inputMode="numeric" step="any" min="1"
             value={rate} onChange={e => setRate(e.target.value)}
             className={inputClass} placeholder="90000"
           />

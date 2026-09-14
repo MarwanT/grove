@@ -31,9 +31,11 @@ items fixed; see the two `REVIEW-LOG.md`). The contract as landed:
 Stage 2 (plan §5.2) is in progress on `feature/stage2-doublej` (started 2026-09-14): the
 production project is wired and linked, the local dev stack is the dev database, the smoke
 test passed locally (four defects fixed), the menu is seeded from the owner's PDF, and the
-baseline plus the host bootstrap were pushed to production on 2026-09-14 after a backup.
-Next: the Worker deploy (`wrangler login`, the secret, the custom domain), the real accounts,
-the smoke on production, the owner's soak, the data reset, go-live, the handover doc.
+baseline plus the host bootstrap were pushed to production on 2026-09-14 after a backup, and
+the Worker `doublej` was deployed the same day at `https://doublej.balloota.com` (secret set,
+custom domain attached; every route answers as the guard dictates). Next: the real owner and
+cashier accounts (invited from the dashboard, the owner promoted by SQL), the smoke on
+production, the owner's soak, the data reset, go-live, the handover doc.
 Stage 3 (Mallool) is planned only. Update this file as decisions land.
 
 ## Layout

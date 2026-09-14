@@ -33,9 +33,10 @@ production project is wired and linked, the local dev stack is the dev database,
 test passed locally (four defects fixed), the menu is seeded from the owner's PDF, and the
 baseline plus the host bootstrap were pushed to production on 2026-09-14 after a backup, and
 the Worker `doublej` was deployed the same day at `https://doublej.balloota.com` (secret set,
-custom domain attached; every route answers as the guard dictates). Next: the real owner and
-cashier accounts (invited from the dashboard, the owner promoted by SQL), the smoke on
-production, the owner's soak, the data reset, go-live, the handover doc.
+custom domain attached). On 2026-09-15 the two invited accounts were promoted to owner and the
+full smoke ran on production in Marwan's session (two more defects fixed and redeployed);
+the test rows were wiped after a backup. Next: the owner's soak on the till, the data reset
+before the first real service, go-live, the handover doc and the nightly backup job.
 Stage 3 (Mallool) is planned only. Update this file as decisions land.
 
 ## Layout

@@ -20,6 +20,10 @@ create table if not exists profiles (
   created_at   timestamptz not null default now()
 );
 alter table profiles enable row level security;   -- no policies: read server-side only
+-- Explicit, not default privileges (see the baseline's grants file): the server role reads
+-- and writes roles; the browser roles never touch the table.
+revoke select, insert, update, delete on table profiles from public, anon, authenticated;
+grant select, insert, update, delete on table profiles to service_role;
 
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$

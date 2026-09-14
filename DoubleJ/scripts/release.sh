@@ -57,7 +57,7 @@ set -a; . ./.env.local; set +a
 # `--linked` resolves through the CLI's link state, which is NOT guaranteed to be prod
 # (e.g. someone linked the dev project while debugging). Refuse unless the linked ref is
 # the production project — otherwise the backup (prod) and the push (elsewhere) diverge.
-PROD_REF="TODO_PROD_REF"
+PROD_REF="xvnhjjaxvhcvuhmdeaqd"
 case "$PROD_REF" in TODO_*) die "scripts/release.sh was rendered without a production project ref — run: npx acorn-pos render --prod-ref <ref> --dev-ref <ref>";; esac
 linked_ref="$(cat supabase/.temp/project-ref 2>/dev/null || true)"
 [ "$linked_ref" = "$PROD_REF" ] || die "Supabase CLI is linked to '${linked_ref:-nothing}', not prod ($PROD_REF). Run: supabase link --project-ref $PROD_REF"

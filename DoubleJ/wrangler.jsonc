@@ -4,6 +4,9 @@
   "name": "doublej",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // The custom domain: Cloudflare creates the DNS record in the balloota.com zone at deploy.
+  // Chosen once — the app origin is sticky (every till's offline queue and PWA install bind to it).
+  "routes": [{ "pattern": "doublej.balloota.com", "custom_domain": true }],
   "assets": {
     "binding": "ASSETS",
     "directory": ".open-next/assets"

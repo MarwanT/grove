@@ -84,3 +84,39 @@ describe('payTabItems — the same verdict, one layer up', () => {
     expect(e.message).toContain('reopened')
   })
 })
+
+describe('checkoutTab / payTabItems — the LBP native amount is whole pounds', () => {
+  const lbpTabRow = {
+    status: 'open', sale_id: null,
+    tab_items: [{ id: 'i1', product_id: null, label: 'Can', qty: 1, unit_price_usd: 1.11, delivered_qty: 0, product: null }],
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const capturing = (): { sb: any; sent: () => { amount_original?: number } | undefined } => {
+    let sent: { amount_original?: number } | undefined
+    const chain = (table: string) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const c: any = {}
+      for (const m of ['select', 'eq', 'is', 'not', 'gte', 'order', 'limit']) c[m] = () => c
+      // the tab row for `tabs`; nothing for the `sales` pre-check (no prior sale), so the
+      // split payment reaches the RPC instead of short-circuiting as "already recorded"
+      c.maybeSingle = async () => ({ data: table === 'tabs' ? lbpTabRow : null, error: null })
+      c.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null })
+      return c
+    }
+    return {
+      sb: { from: (t: string) => chain(t), rpc: async (_fn: string, args: { p_sale: { amount_original?: number } }) => { sent = args.p_sale; return { data: 'sale-id', error: null } } },
+      sent: () => sent,
+    }
+  }
+  it('checkout rounds (bite: drop Math.round in checkoutTab)', async () => {
+    const { sb, sent } = capturing()
+    await checkoutTab(sb, 't1', { currency: 'lbp', usdLbpRate: 90000 }, ports)
+    expect(sent()?.amount_original).toBe(99900)
+  })
+  it('split payment rounds (bite: drop Math.round in payTabItems)', async () => {
+    const { sb, sent } = capturing()
+    await payTabItems(sb, 't1', { saleId: '11111111-2222-4000-8000-0000000000aa', currency: 'lbp', usdLbpRate: 89950, lines: [{ tabItemId: 'i1', qty: 1 }] }, ports)
+    expect(sent()?.amount_original).toBe(Math.round(1.11 * 89950))
+    expect(Number.isInteger(sent()?.amount_original)).toBe(true)
+  })
+})

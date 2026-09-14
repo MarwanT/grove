@@ -3,7 +3,7 @@ import { createAdminClient, getAcornPos } from '../server'
 import { formatUSD, formatLbp } from '../core/money'
 import { dayExpected, getDayClose, listDayCloses, currentBusinessDate } from '../core/ledger'
 import { DayCloseForm } from '../react'
-import { RecountForm } from '../react'
+import { RecountForm, ReviewButton } from '../react'
 import { currentRole } from '../server'
 
 
@@ -88,6 +88,8 @@ export default async function DayClosePage() {
                   ) : (
                     <span className="text-stone-400">unreviewed</span>
                   )}
+                  {/* Owner sign-off — the control the RBAC posture names; the route refuses a cashier. */}
+                  {role === 'owner' && <ReviewButton id={c.id} reviewed={c.reviewedAt != null} />}
                 </div>
               </li>
             ))}

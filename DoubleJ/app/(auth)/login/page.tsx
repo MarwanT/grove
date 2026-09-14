@@ -7,7 +7,7 @@ import LoginForm from './LoginForm'
 // without one, Next refuses to prerender this page.
 export default function LoginPage() {
   return (
-    <AuthShell subtitle="Sourdough order tracker">
+    <AuthShell subtitle="Point of sale">
       <Suspense>
         <LoginForm />
       </Suspense>

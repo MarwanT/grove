@@ -7,10 +7,9 @@ select pg_temp.raises(
   '%permission denied for function record_sale%');
 select pg_temp.raises($q$ select close_day(current_date, 0, 0) $q$, '%permission denied for function close_day%');
 select pg_temp.raises($q$ select list_pos_sales() $q$, '%permission denied for function list_pos_sales%');
-do $$ begin
-  -- RLS with zero policies: the row exists, authenticated sees nothing (no error, no rows).
-  assert (select count(*) from sales) = 0, 'authenticated must see zero sales rows';
-end $$;
+-- No DML grant at all for the browser roles (RLS with zero policies is the second lock).
+select pg_temp.raises($q$ select count(*) from sales $q$, '%permission denied for table sales%');
+select pg_temp.raises($q$ insert into menu_sections (name) values ('x') $q$, '%permission denied for table menu_sections%');
 reset role;
 
 set local role anon;

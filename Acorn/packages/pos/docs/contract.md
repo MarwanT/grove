@@ -15,7 +15,7 @@ where this contract was designed; this file is what landed.
 | `@acorn/pos/pages/*` | **pages** — server components for the screens | anything | server |
 | `@acorn/pos/middleware` | `createAuthMiddleware`, `MIDDLEWARE_MATCHER` | core | edge |
 | `@acorn/pos/manifest` | `ROUTE_MANIFEST`, `mountFileSource` | — | tooling |
-| `@acorn/pos/testing` | the four `assert*` host checks | manifest, middleware | vitest |
+| `@acorn/pos/testing` | the five `assert*` host checks | manifest, middleware | vitest |
 | `@acorn/pos/styles.css` | the one utility class the components need | — | — |
 
 ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.test.ts`).
@@ -90,6 +90,10 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
 - **A host writing `ledger_entries` or `sales` directly must stamp `business_date`**
   (or leave it null on `sales` and let the trigger derive it — then the explicit day
   opens as for any sale). A host's own sale path sets `channel = 'external'`.
+- **A host table the server must read needs its own grants**: `grant select, insert,
+  update, delete on table … to service_role` (and the revoke from `anon`,
+  `authenticated`), as the bootstrap does for `profiles`. Default privileges differ
+  between Supabase images; the module never relies on them.
 - **The settings row is load-bearing**: every function raises
   `ACORN_POS_SETTINGS_MISSING` without it. The bootstrap migration writes it; keep
   `time_zone` and `business_day_mode` equal to `lib/acorn-pos.ts`.

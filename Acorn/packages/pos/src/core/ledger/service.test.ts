@@ -79,3 +79,15 @@ describe('recordSale — transients stay 500 (the drain backs off; poisoning the
     expect((await err(recordSale(fakeSb({ message: 'TypeError: fetch failed' }), input, ports))).status).toBe(500)
   })
 })
+
+describe('recordSale — the LBP native amount is whole pounds', () => {
+  it('rounds total × rate before it reaches record_sale (bite: drop Math.round in the service)', async () => {
+    let sent: { amount_original?: number } | undefined
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sb: any = { from: () => ({}), rpc: async (_fn: string, args: { p_sale: { amount_original?: number } }) => { sent = args.p_sale; return { data: 'sale-id', error: null } } }
+    // 1.11 × 90000 is 99900.00000000001 in floating point
+    await recordSale(sb, { currency: 'lbp', usdLbpRate: 90000, lines: [{ productId: '11111111-2222-4000-8000-000000000001', qty: 1, unitPrice: 1.11 }] }, ports)
+    expect(sent?.amount_original).toBe(99900)
+    expect(Number.isInteger(sent?.amount_original)).toBe(true)
+  })
+})

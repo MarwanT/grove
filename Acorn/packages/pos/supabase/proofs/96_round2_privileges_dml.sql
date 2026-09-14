@@ -4,11 +4,12 @@
 -- shape against every module table, with rows present. Anything that succeeds is money the
 -- publishable key can move.
 --
--- Two different refusals are checked, because Postgres gives two:
---   * a missing GRANT raises insufficient_privilege (functions, and INSERT under RLS);
+-- Two different refusals are accepted, because Postgres gives two:
+--   * a missing GRANT raises insufficient_privilege — the posture since the grants file
+--     revoked DML from the browser roles (they get no grant on any module table);
 --   * RLS with zero policies is SILENT on select/update/delete — it returns zero rows.
--- A test that only looked for a raise would pass while `authenticated` quietly read the
--- whole ledger, so the row COUNTS are asserted too.
+-- The loops swallow the raise and assert the row counts, so the proof holds under either
+-- lock and fails only when a role can actually read or move money.
 
 -- Rows the roles could steal or destroy if the posture leaked.
 insert into menu_sections (id, name) values ('00000000-0000-4000-8000-000000009801', 'Drinks');
@@ -125,17 +126,34 @@ begin
   if v_leaks <> '' then raise exception 'Functions reachable from the browser roles:%', v_leaks; end if;
 end $$;
 
--- What the posture actually rests on: the roles DO hold table grants; only RLS stops them.
--- If a future migration adds a table and forgets `enable row level security`, the loops
--- above would start leaking — so name the dependency here too.
+-- What the posture rests on, both locks named: no browser role holds DML on any public
+-- table (the grants file), and every public table has RLS on (the tables file) — so a
+-- future table that forgets either still fails here; the server role holds DML on all.
 do $$
 declare v_missing text;
 begin
   select string_agg(c.relname, ', ') into v_missing
   from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity;
-  assert v_missing is null, format('table(s) without RLS, reachable by anon: %s', v_missing);
-  assert (select bool_and(has_table_privilege('anon', c.oid, 'select'))
-          from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'),
-         'documented posture: anon keeps Supabase''s default table grants — RLS, not the grant, is the lock';
+  assert v_missing is null, format('table(s) without RLS: %s', v_missing);
+  select string_agg(c.relname || '/' || r, ', ') into v_missing
+  from pg_class c, unnest(array['anon','authenticated']) r
+  where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+    and (has_table_privilege(r, c.oid, 'select') or has_table_privilege(r, c.oid, 'insert')
+         or has_table_privilege(r, c.oid, 'update') or has_table_privilege(r, c.oid, 'delete'));
+  assert v_missing is null, format('browser role holds a DML grant: %s', v_missing);
+  -- sequences and views too: hosted Supabase's default privileges grant the browser roles
+  -- `all on sequences`, so a future sequence would leak past a tables-only census.
+  select string_agg(c.relname || '/' || r, ', ') into v_missing
+  from pg_class c, unnest(array['anon','authenticated']) r
+  where c.relnamespace = 'public'::regnamespace
+    and ((c.relkind = 'S' and (has_sequence_privilege(r, c.oid, 'usage') or has_sequence_privilege(r, c.oid, 'select') or has_sequence_privilege(r, c.oid, 'update')))
+      or (c.relkind in ('v', 'm') and has_table_privilege(r, c.oid, 'select')));
+  assert v_missing is null, format('browser role holds a sequence/view grant: %s', v_missing);
+  select string_agg(c.relname, ', ') into v_missing
+  from pg_class c
+  where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+    and not (has_table_privilege('service_role', c.oid, 'select') and has_table_privilege('service_role', c.oid, 'insert')
+             and has_table_privilege('service_role', c.oid, 'update') and has_table_privilege('service_role', c.oid, 'delete'));
+  assert v_missing is null, format('service_role lacks DML on: %s', v_missing);
 end $$;

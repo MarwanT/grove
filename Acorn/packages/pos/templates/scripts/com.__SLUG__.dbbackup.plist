@@ -9,12 +9,11 @@
     <string>/bin/bash</string>
     <string>__HOST_DIR__/scripts/backup_prod_db.sh</string>
   </array>
+  <!-- Every day at 04:00: after the latest close of an explicit business day, before the
+       next service. On Free tier this dump is the whole backup story, so every trading day
+       must be covered; a Mac asleep at 04:00 runs the job when it wakes. -->
   <key>StartCalendarInterval</key>
-  <array>
-    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>0</integer></dict>
-    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>0</integer></dict>
-    <dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>0</integer></dict>
-  </array>
+  <dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
   <!-- stdout → /dev/null: the script already appends every log line to the file via
        `tee`, so routing stdout here too would double every line. stderr still lands in
        the log to capture pg_dump warnings. -->

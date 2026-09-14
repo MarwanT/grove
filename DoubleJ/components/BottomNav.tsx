@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ShoppingBag, History, Wallet, BarChart3, Settings } from 'lucide-react'
+import { Home, ShoppingBag, History, Wallet, BarChart3, Settings } from 'lucide-react'
 import { cn } from '@acorn/pos/react'
 import type { AppRole } from '@acorn/pos/core/auth'
 
 const NAV = [
+  // The overview carries the sign-out bar: without it a cashier has no way to sign out.
+  { href: '/overview',    label: 'Home',      icon: Home },
   { href: '/pos',         label: 'POS',       icon: ShoppingBag },
   { href: '/pos/history', label: 'History',   icon: History },
   { href: '/day-close',   label: 'Day close', icon: Wallet },

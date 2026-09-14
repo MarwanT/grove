@@ -28,10 +28,16 @@ templates, the docs; DoubleJ fully mounted and building) was merged `--no-ff` in
 items fixed; see the two `REVIEW-LOG.md`). The contract as landed:
 `docs/acorn-pos-contract-2026-09-08.md` → `Acorn/packages/pos/docs/*.md`.
 
-Next step: Stage 2 (plan §5.2) on Marwan's explicit go — the DoubleJ Supabase projects
-and env values (MANUAL), `npx acorn-pos render --prod-ref … --dev-ref …`, the backup
-script before the first `supabase db push`, brand assets, menu data, deploy, the owner's
-smoke test. Stage 3 (Mallool) is planned only. Update this file as decisions land.
+Stage 2 (plan §5.2) is in progress on `feature/stage2-doublej` (started 2026-09-14): the
+production project is wired and linked, the local dev stack is the dev database, the smoke
+test passed locally (four defects fixed), the menu is seeded from the owner's PDF, and the
+baseline plus the host bootstrap were pushed to production on 2026-09-14 after a backup, and
+the Worker `doublej` was deployed the same day at `https://doublej.balloota.com` (secret set,
+custom domain attached). On 2026-09-15 the two invited accounts were promoted to owner and the
+full smoke ran on production in Marwan's session (two more defects fixed and redeployed);
+the test rows were wiped after a backup. Next: the owner's soak on the till, the data reset
+before the first real service, go-live, the handover doc and the nightly backup job.
+Stage 3 (Mallool) is planned only. Update this file as decisions land.
 
 ## Layout
 
@@ -115,7 +121,9 @@ release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
 - Supabase: Postgres, auth, RLS. New-style publishable/secret keys; env var names
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`.
   Every data call goes through the secret-key server client; RLS is enabled with zero
-  policies; authorization is TypeScript at `authedRoute`/`requireRole`. Under that client
+  policies and DML on every table is granted to `service_role` explicitly (never default
+  privileges — they differ between Supabase images); authorization is TypeScript at
+  `authedRoute`/`requireRole`. Under that client
   `auth.uid()` is null and policies are skipped — actor ids are explicit parameters.
 - Migrations via the Supabase CLI, `<YYYYMMDDHHMMSS>_name.sql`, `supabase db push`. Each
   host has its own Supabase project with a dev/prod split: `.env.development` and
@@ -175,7 +183,7 @@ release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
 - **Service worker**: the dev flag is `/sw.js?dev=1`, never a hostname check; bump the
   cache name with any SW logic change. A dev port change must be mirrored into the
   Supabase project's Site URL and redirect allow-list.
-- **Host tests**: every host's vitest suite calls the four assertions from
+- **Host tests**: every host's vitest suite calls the five assertions from
   `@acorn/pos/testing` (`tests/acorn-pos.contract.test.ts`); the fix for any drift is
   `npx acorn-pos mount` / `sync` / `render`, never a hand edit of a generated file.
 - **SQL changes**: `Acorn/packages/pos/scripts/db-proofs.sh` (Docker) before every commit

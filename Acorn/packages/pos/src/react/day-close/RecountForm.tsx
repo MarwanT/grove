@@ -97,7 +97,7 @@ export default function RecountForm({
         </label>
         {secondary && <label className="block">
           <span className="text-xs text-stone-500">Counted {secondary.code.toUpperCase()}</span>
-          <input type="number" inputMode="numeric" step="1000" min="0"
+          <input type="number" inputMode="numeric" step="any" min="0"
             value={lbp} onChange={e => setLbp(e.target.value)} className={inputClass} />
           <span className="text-xs text-stone-400">Expected {fmtLbp(expected.lbp)}</span>
         </label>}
@@ -106,7 +106,7 @@ export default function RecountForm({
       {rateRequired && (
         <label className="block">
           <span className="text-xs text-stone-500">Rate (LL per $)</span>
-          <input type="number" inputMode="numeric" step="100" min="1"
+          <input type="number" inputMode="numeric" step="any" min="1"
             value={rate} onChange={e => setRate(e.target.value)} className={inputClass}
             placeholder="90000" />
         </label>

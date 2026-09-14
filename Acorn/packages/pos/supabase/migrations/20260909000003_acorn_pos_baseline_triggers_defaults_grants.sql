@@ -28,6 +28,22 @@ create trigger tab_items_clamp_delivered
 -- tabs.business_date and sales.business_date carry NO column default on purpose: a
 -- default would pre-empt the stamp trigger, and only the trigger opens the explicit day.
 
+-- ── Grants on the tables: DML for the server role only ───────────────────────
+-- Not left to Supabase's default privileges: on current Postgres images a table created
+-- by `postgres` gives service_role only TRUNCATE/REFERENCES/TRIGGER/MAINTAIN, and the
+-- older images gave anon and authenticated full DML. Both are wrong for this module —
+-- every data call goes through the host's server on the secret key, so service_role
+-- gets DML explicitly and the browser roles get none (RLS with zero policies stays on as
+-- the second lock). Sequences: the code columns default to nextval().
+revoke select, insert, update, delete on table
+  acorn_pos_settings, menu_sections, products, sales, tabs, tab_items, sale_lines, ledger_entries, day_closes
+  from public, anon, authenticated;
+grant select, insert, update, delete on table
+  acorn_pos_settings, menu_sections, products, sales, tabs, tab_items, sale_lines, ledger_entries, day_closes
+  to service_role;
+revoke all on sequence menu_sections_code_seq, products_code_seq from public, anon, authenticated;
+grant usage, select, update on sequence menu_sections_code_seq, products_code_seq to service_role;
+
 -- ── Grants: the load-bearing lock on every function ──────────────────────────
 -- Supabase grants EXECUTE to public on new functions by default, so `anon` and
 -- `authenticated` could call any money RPC straight from the browser with the

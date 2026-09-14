@@ -30,11 +30,12 @@ describe('baseline migrations', () => {
     })
   }
 
-  it('ships exactly the three baseline files', () => {
+  it('ships the three baseline files followed by the post-baseline module migrations', () => {
     expect(shipped).toEqual([
       '20260909000001_acorn_pos_baseline_tables.sql',
       '20260909000002_acorn_pos_baseline_functions.sql',
       '20260909000003_acorn_pos_baseline_triggers_defaults_grants.sql',
+      '20260915000001_acorn_pos_lbp_whole_pounds.sql',
     ])
   })
 })

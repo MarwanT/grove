@@ -2,18 +2,18 @@
 # DoubleJ: refresh the DEV database with a copy of PRODUCTION business data (public schema
 # only, minus profiles). Dev auth logins and their roles are preserved. HARD-guarded so it can never write to prod.
 #
-# Reads two connection strings from ~/.doublej/backup.env:
+# Reads two connection strings from ~/.config/doublej/backup.env:
 #   DOUBLEJ_DB_URL       -> production   (source; only read here)
 #   DOUBLEJ_DEV_DB_URL   -> dev project  (target; its public data is wiped + reloaded)
 #
 # Usage: npm run refresh-dev
 set -uo pipefail
 
-ENV_FILE="${DOUBLEJ_BACKUP_ENV:-$HOME/.doublej/backup.env}"
+ENV_FILE="${DOUBLEJ_BACKUP_ENV:-$HOME/.config/doublej/backup.env}"
 PG_DUMP="${DOUBLEJ_PG_DUMP:-/opt/homebrew/opt/postgresql@17/bin/pg_dump}"
 PSQL="${DOUBLEJ_PSQL:-/opt/homebrew/opt/postgresql@17/bin/psql}"
-PROD_REF="TODO_PROD_REF"     # production — never a write target
-DEV_REF="TODO_DEV_REF"      # the only allowed write target
+PROD_REF="xvnhjjaxvhcvuhmdeaqd"     # production — never a write target
+DEV_REF="127.0.0.1"      # the only allowed write target
 
 die()  { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 info() { printf '\033[36m• %s\033[0m\n' "$*"; }

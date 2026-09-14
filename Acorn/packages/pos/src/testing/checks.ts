@@ -64,10 +64,11 @@ export function checkMigrationsSynced(pkgMigrationsDir: string, hostMigrationsDi
     if (!readFileSync(pkgMigrationsDir + '/' + name).equals(readFileSync(host))) problems.push({ kind: 'drift', file: name })
   }
   // Supabase applies migrations in filename order, and a host's own migrations (its
-  // bootstrap writes the settings row the baseline creates) must come AFTER every module
-  // file — a host file that sorts before the last baseline file is an error.
+  // bootstrap writes the settings row the baseline creates) must come AFTER the module's
+  // BASELINE files — a host file that sorts before the last `_acorn_pos_baseline_` file is
+  // an error. Later module migrations may legitimately sort after a host's own files.
   const pkgNames = readdirSync(pkgMigrationsDir).filter(n => n.endsWith('.sql')).sort()
-  const last = pkgNames.at(-1)
+  const last = pkgNames.filter(n => n.includes('_acorn_pos_baseline_')).at(-1)
   if (last && existsSync(hostMigrationsDir)) {
     for (const name of readdirSync(hostMigrationsDir).filter(n => n.endsWith('.sql')).sort()) {
       if (!pkgNames.includes(name) && name < last) problems.push({ kind: 'order', file: name })

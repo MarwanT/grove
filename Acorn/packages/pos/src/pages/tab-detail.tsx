@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
-import { getAcornPos, createAdminClient } from '../server'
+import { getAcornPos, createAdminClient, currentRole } from '../server'
 import { getTab, listTabSales } from '../core/tabs'
 import { currentBusinessDate } from '../core/ledger'
 import { listMenuSections } from '../core/menu'
@@ -14,6 +14,7 @@ type Ctx = { params: Promise<{ id: string }> }
 
 export default async function TabDetailPage({ params }: Ctx) {
   const { id } = await params
+  const canEditDate = (await currentRole()) === 'owner'   // sale-date edits are owner-only
   const supabase = createAdminClient()
   const { calendar } = getAcornPos()
   // Resilient like the POS: a bill must open even if this read fails; the fallback only
@@ -57,7 +58,7 @@ export default async function TabDetailPage({ params }: Ctx) {
       <Link href="/pos" className="inline-flex items-center gap-1 text-stone-500 text-sm mb-3">
         <ChevronLeft size={16} /> Tables
       </Link>
-      <TabDetailClient tab={detail} products={products} sections={sections} sale={sale} versions={versions} payments={payments} businessDate={businessDate} />
+      <TabDetailClient tab={detail} products={products} sections={sections} sale={sale} versions={versions} payments={payments} businessDate={businessDate} canEditDate={canEditDate} />
     </div>
   )
 }

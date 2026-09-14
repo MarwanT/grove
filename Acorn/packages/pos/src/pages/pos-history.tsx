@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { createAdminClient, getAcornPos } from '../server'
+import { createAdminClient, getAcornPos, currentRole } from '../server'
 import { listPosSales, type PosSaleRow } from '../core/ledger'
 import { formatUSD } from '../core/money'
 import { SaleDateEditor } from '../react'
@@ -20,6 +20,8 @@ export default async function PosHistoryPage() {
   const firstMonday = calendar.weekStartDay(cutoffIso(28))
   const since = new Date(Date.parse(calendar.dayStartIso(firstMonday)) - 24 * 3600 * 1000).toISOString()
   const sales = (await listPosSales(supabase, since)).filter(s => s.businessDate >= firstMonday)
+  // Sale-date edits are owner-only (the route refuses a cashier); don't show a link that refuses.
+  const canEditDate = (await currentRole()) === 'owner'
 
   // A split-payment sale keeps its tab_id while the tab is still open (more to pay). Such a row
   // must NOT link to /pos/tables/[id] — that shows the live editor, not this payment's bill. Only
@@ -81,7 +83,7 @@ export default async function PosHistoryPage() {
                       </p>
                     </div>
                     <ul className="space-y-2">
-                      {rows.map(s => <Row key={s.id} sale={s} tabOpen={!!s.tabId && openTabIds.has(s.tabId)} />)}
+                      {rows.map(s => <Row key={s.id} sale={s} tabOpen={!!s.tabId && openTabIds.has(s.tabId)} canEditDate={canEditDate} />)}
                     </ul>
                   </div>
                 )
@@ -97,7 +99,7 @@ export default async function PosHistoryPage() {
 /** A CLOSED table's sale links into its bill (reopen / edit date / tip live there); an
  *  open-tab split payment is not a finished bill, so it renders plainly; a walk-in keeps
  *  an inline date editor. */
-function Row({ sale, tabOpen }: { sale: PosSaleRow; tabOpen: boolean }) {
+function Row({ sale, tabOpen, canEditDate }: { sale: PosSaleRow; tabOpen: boolean; canEditDate: boolean }) {
   const timeOf = getAcornPos().calendar.formatSaleTime
   const inner = (
     <>
@@ -137,7 +139,7 @@ function Row({ sale, tabOpen }: { sale: PosSaleRow; tabOpen: boolean }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3">
       {inner}
-      <SaleDateEditor saleId={sale.id} occurredAt={sale.occurredAt} businessDate={sale.businessDate} label="Edit date" className="shrink-0 text-xs text-stone-400" />
+      {canEditDate && <SaleDateEditor saleId={sale.id} occurredAt={sale.occurredAt} businessDate={sale.businessDate} label="Edit date" className="shrink-0 text-xs text-stone-400" />}
     </li>
   )
 }

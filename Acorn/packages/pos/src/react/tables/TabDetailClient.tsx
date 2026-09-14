@@ -43,12 +43,14 @@ export type TabVersion = {
 const fieldCls = 'rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700'
 
 export default function TabDetailClient({
-  tab, products, sections, sale, versions, payments, businessDate,
+  tab, products, sections, sale, versions, payments, businessDate, canEditDate = false,
 }: {
   tab: TabDetail; products: MenuPickerProduct[]; sections: SectionRef[]; sale: TabSale
   versions: TabVersion[]; payments: TabVersion[]
   /** The business day a sale rung now belongs to — the default checkout date. */
   businessDate: string
+  /** Sale-date edits are owner-only; the page passes the role's answer so no refusing link is shown. */
+  canEditDate?: boolean
 }) {
   const router = useRouter()
   const [error, setError]   = useState('')
@@ -139,7 +141,7 @@ export default function TabDetailClient({
   }
 
   // ── Closed → the bill ──
-  if (tab.status === 'closed') return <Bill tab={tab} subtotal={subtotal} sale={sale} versions={versions} payments={payments} />
+  if (tab.status === 'closed') return <Bill tab={tab} subtotal={subtotal} sale={sale} versions={versions} payments={payments} canEditDate={canEditDate} />
 
   if (tab.status === 'void') {
     return (
@@ -253,7 +255,7 @@ export default function TabDetailClient({
                 <span className="text-sm text-stone-500"> +tip {formatUSD(tipNum)} = <span className="font-medium text-stone-700 tabular-nums">{formatUSD(total + tipNum)}</span></span>
               )}
               {currency === 'lbp' && rateNum > 0 && (
-                <span className="block text-xs text-stone-400 tabular-nums">≈ {((total + tipNum) * rateNum).toLocaleString()} LBP</span>
+                <span className="block text-xs text-stone-400 tabular-nums">≈ {Math.round((total + tipNum) * rateNum).toLocaleString()} LBP</span>
               )}
             </div>
             <div className="flex items-center gap-2">
@@ -342,7 +344,7 @@ export default function TabDetailClient({
   )
 }
 
-function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; subtotal: number; sale: TabSale; versions: TabVersion[]; payments: TabVersion[] }) {
+function Bill({ tab, subtotal, sale, versions, payments, canEditDate }: { tab: TabDetail; subtotal: number; sale: TabSale; versions: TabVersion[]; payments: TabVersion[]; canEditDate: boolean }) {
   const { calendar } = useAcornPos()
   const discount = sale?.discount_usd ?? 0
   const tip      = sale?.tip_usd ?? 0
@@ -377,7 +379,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
                 <p className="text-stone-600 truncate">{p.items.map(it => `${it.qty}× ${it.name}`).join(', ') || 'No items'}</p>
                 {/* Each part is its own sale, so tip/date edit per part — acting on the right sale. */}
                 <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                  <SaleDateEditor saleId={p.id} occurredAt={p.occurredAt} businessDate={p.businessDate} label="Edit date" className="text-xs text-stone-400" />
+                  {canEditDate && <SaleDateEditor saleId={p.id} occurredAt={p.occurredAt} businessDate={p.businessDate} label="Edit date" className="text-xs text-stone-400" />}
                   <TipEditor saleId={p.id} currentTip={p.tip} className="" />
                 </div>
               </li>
@@ -406,7 +408,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
             </div>
             {isLbp && sale?.usd_lbp_rate != null && (
               <p className="text-right text-xs text-stone-400 tabular-nums">
-                ≈ {(paid * sale.usd_lbp_rate).toLocaleString()} LBP @ {sale.usd_lbp_rate.toLocaleString()}/USD
+                ≈ {Math.round(paid * sale.usd_lbp_rate).toLocaleString()} LBP @ {sale.usd_lbp_rate.toLocaleString()}/USD
               </p>
             )}
           </div>
@@ -419,7 +421,7 @@ function Bill({ tab, subtotal, sale, versions, payments }: { tab: TabDetail; sub
       {!showParts && tab.saleId && sale && (
         <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="text-stone-500">Date: <span className="text-stone-700">{calendar.formatSaleDate(sale.occurred_at)} · {calendar.formatSaleTime(sale.occurred_at)}</span></span>
-          <SaleDateEditor saleId={tab.saleId} occurredAt={sale.occurred_at} businessDate={sale.business_date} label="Edit" />
+          {canEditDate && <SaleDateEditor saleId={tab.saleId} occurredAt={sale.occurred_at} businessDate={sale.business_date} label="Edit" />}
         </div>
       )}
 

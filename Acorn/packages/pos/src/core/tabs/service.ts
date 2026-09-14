@@ -201,7 +201,7 @@ export async function checkoutTab(
   const discount = input.discountUsd ?? 0
   const total    = Math.max(subtotal - discount, 0)
   const amountOriginal =
-    input.currency === 'lbp' && input.usdLbpRate != null ? total * input.usdLbpRate : null
+    input.currency === 'lbp' && input.usdLbpRate != null ? Math.round(total * input.usdLbpRate) : null
 
   const p_sale = {
     id:              input.saleId ?? crypto.randomUUID(),
@@ -294,7 +294,7 @@ export async function payTabItems(
   const discount = input.discountUsd ?? 0
   const total    = Math.max(subtotal - discount, 0)
   const amountOriginal =
-    input.currency === 'lbp' && input.usdLbpRate != null ? total * input.usdLbpRate : null
+    input.currency === 'lbp' && input.usdLbpRate != null ? Math.round(total * input.usdLbpRate) : null
 
   const p_sale = {
     id:              input.saleId ?? crypto.randomUUID(),

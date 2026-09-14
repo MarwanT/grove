@@ -9,6 +9,7 @@ immutable; a change is a new file).
 | `20260909000001_acorn_pos_baseline_tables.sql` | `acorn_pos_settings` (+ seed row) and the two pure helpers the backfills need (`acorn_pos_time_zone`, `acorn_pos_local_date`); sequences; `menu_sections`, `products`, `sales`, `tabs`, `sales.tab_id` (guarded named FK), `tab_items`, `sale_lines`, `ledger_entries`, `day_closes`; the convergence blocks (add → backfill → set not null → default) for `sales.channel`, `sales.business_date`, `ledger_entries.business_date`, `tabs.business_date`, `day_closes.amended_at`, `products.unit_cost_usd`; indexes; RLS on nine tables (zero policies) |
 | `…000002_acorn_pos_baseline_functions.sql` | the other 20 functions (below); drops the two list functions first because their return types changed |
 | `…000003_acorn_pos_baseline_triggers_defaults_grants.sql` | the four triggers; the explicit revoke/grant pair for all 22 functions; the default-privileges backstop |
+| `20260915000001_acorn_pos_lbp_whole_pounds.sql` | the first post-baseline module migration: `record_sale`, `amend_sale_tip` and `day_expected` round every LBP native amount to whole pounds (`create or replace` keeps the grants) |
 
 Order matters: file 1's helpers precede the tables whose backfills call them; file 3's
 triggers reference file 2's functions. A live database applies the three in one push
@@ -28,7 +29,12 @@ Reads: `list_pos_sales`, `list_quick_sales`, `sales_revenue_cogs`, `top_products
 
 All are `revoke all … from public, anon, authenticated; grant execute … to
 service_role`: the browser can call nothing; the host's server (secret key) calls
-everything. Supabase grants EXECUTE to public on a new function by default — a host
+everything. The nine tables and two sequences get the same treatment — DML granted to
+`service_role` explicitly, revoked from `anon` and `authenticated` — because Supabase's
+default privileges cannot be relied on in either direction: current Postgres images give
+`service_role` no DML on a table created by `postgres` (the first local run of DoubleJ hit
+`permission denied for table profiles`), and older images gave the browser roles full DML.
+RLS with zero policies stays on as the second lock. Supabase grants EXECUTE to public on a new function by default — a host
 adding a function must add the pair (the `alter default privileges` line is only a
 backstop for the migration role).
 
@@ -111,6 +117,7 @@ commit that touches SQL and record the result in the commit message.
 | 12 | every explicit-mode case of the design, plus the gap-day case the proofs found |
 | 13 | channel filters and the channel-agnostic aggregate |
 | 14 | convergence from Mallool's column set with rows near midnight: local dates, never `current_date` |
+| 15 | LBP amounts are whole pounds for every writer (tip at a non-round rate, a host-sent fraction, an amended tip) and on read for rows written before the rounding |
 | 90–93 | round 2 (reviewer B): double-charge, lost-sale, wrong-day and stale-close scenario batteries — retries after reopens, a checkout straddling a close, the six-writer stale census, repeated amends |
 | 95 | round 2 regressions: every finding R2-2 … R2-9 asserting the fixed behaviour |
 | 96 | round 2: `anon` and `authenticated` made to actually run 19 functions and DML on all nine tables with rows present — zero leaks; both roles keep Supabase's default DML grants, so RLS-with-zero-policies is the only lock and the proof also fails if any table loses it |

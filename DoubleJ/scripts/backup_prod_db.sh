@@ -2,14 +2,14 @@
 # DoubleJ production DB backup — native pg_dump, no Docker. (Acorn POS template:
 # rendered by `npx acorn-pos render`; re-render rather than edit.)
 # Whole-DB logical dump (schema + data incl. auth/storage data), gzip-compressed.
-# Scheduled Fri/Sat/Sun 23:00 by ~/Library/LaunchAgents/com.doublej.dbbackup.plist.
+# Scheduled every day at 04:00 by ~/Library/LaunchAgents/com.doublej.dbbackup.plist.
 #
 # Exit non-zero on any dump failure so failures are visible in the log.
 set -uo pipefail
 
 # ── Config (override via env if desired) ──────────────────────────────────────
 DEST_DIR="${DOUBLEJ_BACKUP_DIR:-$HOME/Documents/WorkDocs/Clients/DoubleJ/db-backups}"
-ENV_FILE="${DOUBLEJ_BACKUP_ENV:-$HOME/.doublej/backup.env}"
+ENV_FILE="${DOUBLEJ_BACKUP_ENV:-$HOME/.config/doublej/backup.env}"
 LOG_FILE="${DOUBLEJ_BACKUP_LOG:-$HOME/Library/Logs/doublej-backup.log}"
 RETENTION_DAYS="${DOUBLEJ_BACKUP_RETENTION_DAYS:-60}"
 PG_DUMP="${DOUBLEJ_PG_DUMP:-/opt/homebrew/opt/postgresql@17/bin/pg_dump}"

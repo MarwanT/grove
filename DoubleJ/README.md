@@ -21,6 +21,28 @@ current priority. Stub until Stages 1–2 of `../docs/acorn-pos-extraction-plan-
 
 Variable names are in `.env.example` and `.dev.vars.example`. Values are never committed.
 
+## Local development (the dev database is the Supabase CLI stack)
+
+There is no hosted dev project. `supabase/config.toml` describes the local stack (ports are
+the CLI defaults; auth URLs match port 8889; signup disabled like production):
+
+```
+supabase start                 # first run pulls the images; later runs take seconds
+supabase status -o env         # API_URL, ANON_KEY (publishable), SERVICE_ROLE_KEY (secret)
+supabase db reset              # applies supabase/migrations/ (the synced baseline + host bootstrap) from empty
+supabase stop                  # keeps the data volume; `supabase stop --no-backup` discards it
+```
+
+`.env.development` holds the three values from `supabase status` under the app's names
+(`NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, the anon key as the publishable key,
+the service-role key as the secret key). Invite emails from the local stack land in Mailpit
+at `http://127.0.0.1:54324`; a local account is created from the Studio at
+`http://127.0.0.1:54323` (Authentication → Users → Invite) or with the admin API, then
+promoted with `update profiles set role = 'owner' where id = '<uuid>'`.
+
+`next.config.ts` refuses a development run pointed at the production ref and a production
+build pointed at the local stack.
+
 ## Database rule
 
 Back up before ANY change to a live database: `./scripts/backup_prod_db.sh` must log

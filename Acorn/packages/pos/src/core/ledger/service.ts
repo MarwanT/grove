@@ -43,7 +43,7 @@ export async function recordSale(
   const total = input.totalUsd ?? Math.max(subtotal - discount, 0)
   // Menu prices are USD-canonical; keep the original LBP figure for the record.
   const amountOriginal =
-    input.currency === 'lbp' && input.usdLbpRate != null ? total * input.usdLbpRate : null
+    input.currency === 'lbp' && input.usdLbpRate != null ? Math.round(total * input.usdLbpRate) : null
 
   const p_sale = {
     id:              input.id ?? crypto.randomUUID(),

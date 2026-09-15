@@ -39,7 +39,10 @@ custom domain attached). On 2026-09-15 the two invited accounts were promoted to
 full smoke ran on production in Marwan's session (two more defects fixed and redeployed);
 the test rows were wiped after a backup. Next: the owner's soak on the till, the data reset
 before the first real service, go-live, the handover doc and the nightly backup job.
-Stage 3 (Mallool) is planned only. Update this file as decisions land.
+Stage 3 (Mallool) is planned in detail: `docs/acorn-pos-stage3-plan-2026-09-15.md` (approved 2026-09-15; a
+vendored tarball, a level rule for module releases, DoubleJ moving to `main` at G0, the Grove remote
+`origin` pushed from G0 on, and a Mallool session prompt as the last Grove deliverable). Execution starts
+on explicit go after the plan's §12 answers. Update this file as decisions land.
 
 ## Layout
 

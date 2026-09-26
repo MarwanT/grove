@@ -1,10 +1,33 @@
 # Prompt — Stage 3 in Mallool: adopt `@acorn/pos` 0.2.0 (2026-09-26)
 
 Paste this into a session started as
-`cd /Users/marwantutunji/Workspace/Client/Mallool && claude --add-dir /Users/marwantutunji/Workspace/Client/Marwan/Grove`.
-Written at the end of Grove's part of Stage 3 (plan `Grove/docs/acorn-pos-stage3-plan-2026-09-15.md`,
-§13). Grove is done: the module is released; nothing in Grove changes during this work unless
-this session sends a change request back (§8 below).
+`cd /Users/marwantutunji/Workspace/Client/Mallool && claude --add-dir /Users/marwantutunji/Workspace/Client/Marwan/Grove`
+(the flag is needed only until §0 makes the access permanent). Written at the end of Grove's
+part of Stage 3 (plan `Grove/docs/acorn-pos-stage3-plan-2026-09-15.md`, §13). Grove is done:
+the module is released; nothing in Grove changes during this work unless this session sends a
+change request back (§8 below).
+
+**This prompt asks for a plan first, not for execution.** The Grove plan is the recommended
+path and the evidence behind it; this session investigates Mallool itself, is free to find a
+better way to integrate, and writes its own plan (§4) for Marwan's approval before any code,
+commit or database change.
+
+## 0. First commit: permanent read access to Grove
+
+Before anything else, on the feature branch, make Grove readable from every Mallool session
+without the flag, the mirror of what Grove does for Mallool:
+
+- `.claude/settings.json` in the Mallool repo root, committed:
+  `{ "permissions": { "additionalDirectories": ["/Users/marwantutunji/Workspace/Client/Marwan/Grove"] } }`
+  (absolute path; the setting grants file access only, not Grove's agents or skills — Mallool has
+  its own). Mallool's `.gitignore` ignores `.claude/` wholesale today; narrow it to
+  `.claude/settings.local.json` and `.claude/worktrees/` as Grove does, and commit
+  `.claude/agents/` with it if they are not already tracked.
+- One line in Mallool's `CLAUDE.md` working conventions: "Grove
+  (`/Users/marwantutunji/Workspace/Client/Marwan/Grove`) is readable from every session
+  (`.claude/settings.json`); it is read-only from here — never edit, commit or run anything
+  that writes there. The module's docs live at `Acorn/packages/pos/docs/`."
+  The setting grants write access too; this sentence is what makes it read-only.
 
 ---
 
@@ -67,10 +90,28 @@ D1–D15 in plan §4, all accepted by Marwan on 2026-09-26**, with the backup sc
 04:00 (D14). No soak gate: the release goes out as soon as §6 is green. The handover route is
 `POST /api/demand/[id]/handover`.
 
-## 4. The sequence — branch `feature/acorn-pos` off `development`
+## 4. Plan first — then the sequence
 
-`tsc` and vitest green at every commit; mount and delete in one commit so `next build` never
-sees two pages at one URL. Plan §10, the M rows, with the deviations of the addendum applied:
+**Step one is a plan, in plan mode**, saved as `docs/acorn-pos-adoption-plan-<date>.md` in
+Mallool and approved by Marwan before execution: INVESTIGATE → PLAN → approval → IMPLEMENT,
+Mallool's own convention. Investigate Mallool as it is today (read every file the disposition
+in Grove plan §5 names, and whatever else the adoption touches), then decide the integration
+path yourself. The Grove plan's M-sequence below is the recommended path with the evidence
+behind it, not an order: where you find a better way — a different route for the handover, a
+different split of what is kept and what is deleted, a cleaner harness, a safer release order —
+propose it, with the alternative, the reason and the cost, in the plan's challenge points.
+Where you agree, say so and reuse the design by reference. The plan carries Mallool's
+conventions for plans: a full disposition table (every item a row, deferrals included), the
+challenge points self-audit, test-infrastructure honesty (each test's bite-check; what cannot
+be proven before touching production), Marwan's manual steps, and a commit-by-commit
+sequence. Two things are not up for redesign because they were decided with Marwan: the
+acceptance criterion with its fifteen deltas (§3), and the module's contract (`docs/contract.md`
+and `docs/invariants.md`) — a change there is a module change (§8), not a Mallool workaround.
+
+**The recommended sequence** — branch `feature/acorn-pos` off `development`; `tsc` and vitest
+green at every commit; mount and delete in one commit so `next build` never sees two pages at
+one URL. Grove plan §10, the M rows, with the deviations of the addendum applied (M0 is §0
+above):
 
 | # | Commit | Check |
 |---|---|---|
@@ -90,7 +131,8 @@ sees two pages at one URL. Plan §10, the M rows, with the deviations of the add
 
 ## 5. The designs, by reference
 
-Everything a commit implements is specified in the plan; do not redesign:
+Everything a commit implements is specified in the Grove plan; start from these, and where you
+deviate, the plan you write says why:
 - the config and the ports — §5.2, §5.4;
 - the handover route and the SQL wrapper — §5.1 (`record_handover` row), §5.2, §7.4;
 - the adoption migration's order and the `schema.sql` mirror — §7.3, §5.1;
@@ -118,7 +160,7 @@ production showed no unexplained difference; the dev smoke on the replica passed
 | Before M7 | The drift check (plan §8.5), read-only, from this session with the connection string in `~/.config/mallool/backup.env`: `pg_dump --schema-only` of production into `dumps/`, plus `select proname, count(*) over (partition by proname), pg_get_functiondef(oid) from pg_proc where pronamespace = 'public'::regnamespace order by 1` — this session normalises and diffs against (a). Expected: empty. Any difference is resolved before M7 |
 | Before M10 | `.env.development` → the local stack's URL and keys (DoubleJ's README shows the layout); `mkdir -p ~/.config/mallool && mv ~/.mallool/backup.env ~/.config/mallool/backup.env && chmod 600 …`; `launchctl bootout` the old backup agent and `bootstrap` the re-rendered plist |
 | M10 | The dev smoke with his credentials: a walk-in, a tab with served counts, a split payment, a reopen, a demand handover from `/demand/[id]` (order fulfilled, stock drawn), the oversell warning on a produced product, a day close with an LBP variance, a re-count, the owner review, history grouping, `/overview` and `/stats` totals equal to the replica's, the outbox with the dev server stopped |
-| Gates | approval of any deviation from the plan; the merge into `development`; the release |
+| Gates | approval of the Mallool plan (§4) before any code; approval of any later deviation; the merge into `development`; the release |
 | Release | `npm run release -- minor` in `MalloolApp/` at a closed hour; then the production smoke on the till; then sign-off of D1–D15 as observed |
 
 ## 8. Reporting back, and a module change

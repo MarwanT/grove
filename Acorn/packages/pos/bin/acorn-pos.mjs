@@ -3,22 +3,28 @@
  * acorn-pos — keeps a host in sync with the package (docs/mount-manifest.md).
  *
  *   acorn-pos mount [--check] [--force] [--app app] [--config @/lib/acorn-pos]
- *       Writes the host's route files from the manifest (two lines each). --check only
- *       reports: missing, drifted, or unknown files under a module-owned API path.
+ *       Writes the host's route files from the manifest (two lines each), skipping the
+ *       entries acorn-pos.json excludes. --check only reports: missing, drifted, unknown
+ *       files under a module-owned API path, or a generated file at an excluded path.
  *       A drifted file is not overwritten without --force.
  *
  *   acorn-pos sync [--check] [--sw-cache name] [--shell /pos]
  *       Copies the baseline migrations into supabase/migrations/ (byte-identical) and
- *       renders assets/sw.js into public/sw.js. The two render values default to what
- *       lib/acorn-pos.ts declares (read textually: brand.swCacheName and paths.home).
+ *       renders assets/sw.js into public/sw.js. The cache name defaults to what
+ *       lib/acorn-pos.ts declares (read textually: brand.swCacheName); the shell to
+ *       acorn-pos.json's swShell, else paths.home. A pre-baseline host history is
+ *       an error unless acorn-pos.json allows it.
  *
  *   acorn-pos render [--app-name DoubleJ] [--slug doublej] [--env-prefix DOUBLEJ] [--tag-prefix doublej-v]
  *                    [--prod-ref X] [--dev-ref Y] [--time-zone Asia/Beirut] [--mode explicit]
+ *                    [--no-bootstrap] [--no-reset-sql]
  *       Renders the host templates: scripts/* (always rewritten — they are artifacts,
  *       customised through env), and, only when absent, lib/acorn-pos.ts,
  *       public/manifest.json, public/_headers and the host-bootstrap migration.
  *       Defaults come from lib/acorn-pos.ts when it exists. Without --prod-ref/--dev-ref
- *       the scripts carry TODO_ refs and refuse to run until re-rendered.
+ *       the scripts carry TODO_ refs and refuse to run until re-rendered; a local dev
+ *       stack is --dev-ref 127.0.0.1. --no-bootstrap for a host that had `profiles`
+ *       before the module; --no-reset-sql for a host with its own wider reset script.
  *
  * Runs from the host directory. Exit 1 on any problem in --check mode.
  */
@@ -58,7 +64,7 @@ for (let i = 0; i < rest.length; i++) {
   const a = rest[i]
   if (!a.startsWith('--')) fail(`unexpected argument ${a}`)
   const key = a.slice(2)
-  if (key === 'check' || key === 'force') flags[key] = true
+  if (key === 'check' || key === 'force' || key.startsWith('no-')) flags[key] = true
   else flags[key] = rest[++i] ?? fail(`--${key} needs a value`)
 }
 
@@ -163,16 +169,22 @@ function render() {
     writeFileSync(target, fill(readFileSync(join(tpl, from), 'utf8')))
     console.log(`${always ? 'rendered' : 'created '} ${to}`)
   }
+  // Scripts are artefacts and are always rewritten. A host with its own wider reset
+  // script (Mallool wipes orders and bakes too) passes --no-reset-sql.
   for (const name of readdirSync(join(tpl, 'scripts'))) {
+    if (name === 'reset-pos-data.sql' && flags['no-reset-sql']) { console.log('skipped  scripts/reset-pos-data.sql  (--no-reset-sql)'); continue }
     write(`scripts/${name}`, `scripts/${fill(name)}`, { always: true })
   }
   write('lib/acorn-pos.example.ts', 'lib/acorn-pos.ts', { always: false })
   write('wrangler.jsonc', 'wrangler.jsonc', { always: false })
   write('public/manifest.json', 'public/manifest.json', { always: false })
   write('public/_headers', 'public/_headers', { always: false })
+  // The bootstrap creates `profiles`, its trigger and the role type; a host that had them
+  // before the module (Mallool) passes --no-bootstrap and writes the settings row itself.
   const migDir = join(HOST, 'supabase', 'migrations')
   const hasBootstrap = existsSync(migDir) && readdirSync(migDir).some(n => n.endsWith('_host_bootstrap.sql'))
-  if (hasBootstrap) console.log('kept     supabase/migrations/*_host_bootstrap.sql  (exists — host-owned)')
+  if (flags['no-bootstrap']) console.log('skipped  supabase/migrations/*_host_bootstrap.sql  (--no-bootstrap)')
+  else if (hasBootstrap) console.log('kept     supabase/migrations/*_host_bootstrap.sql  (exists — host-owned)')
   else {
     // After the baseline, whatever the clock says: the bootstrap writes the settings row
     // the baseline creates, and Supabase applies migrations in filename order.

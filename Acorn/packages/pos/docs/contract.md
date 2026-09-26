@@ -107,3 +107,30 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
   runs the attempt gate; a custom UI must not call the routes directly.
 - **The service worker and the mount files are generated**; `npx acorn-pos sync --check`
   and `mount --check` (and the contract test) fail on a hand edit.
+
+## A host outside the workspace
+
+DoubleJ consumes the package through the npm workspace (`"@acorn/pos": "*"`, a symlink).
+A host in its own repository (Mallool) vendors a tarball instead; everything above holds,
+plus:
+
+- **The dependency**: `npm pack -w @acorn/pos` in Grove (the release script does it) →
+  `vendor/acorn-pos-<version>.tgz` in the host → `"@acorn/pos": "file:vendor/acorn-pos-<version>.tgz"`.
+  npm copies the package under `node_modules` and records `resolved` + `integrity` in the
+  lockfile; the transitive dependencies install from the registry. A release candidate
+  (`<next>-rc.<sha>`, from `Acorn/scripts/pack-candidate.sh`) is for a host feature branch
+  only: the rendered `release.sh` refuses to release one.
+- **`next.config.ts`**: `transpilePackages: ['@acorn/pos']`; no `outputFileTracingRoot`
+  (the package lives inside the app; there is no monorepo shim).
+- **`app/globals.css`**: `@import "@acorn/pos/styles.css"; @source "../node_modules/@acorn/pos/src";`
+  — Tailwind's automatic detection skips `node_modules`.
+- **vitest**: alias `server-only` to a stub (`tests/stubs/server-only.ts`, as DoubleJ) so
+  `lib/acorn-pos.ts` imports in the contract test; `@acorn/pos/testing` loads from
+  `node_modules` with no other setting (vite inlines `.ts`).
+- **Node ≥ 22.6** (`.nvmrc`): the CLI strips its own types (`bin/ts-resolve-hooks.mjs`).
+- **`acorn-pos.json`** when the host keeps its own pages at module URLs, caches a shell other
+  than `paths.home`, or has migrations that predate the baseline (`docs/mount-manifest.md`).
+- **`render`** with `--no-bootstrap` when `profiles` already exists, `--dev-ref 127.0.0.1`
+  for a local dev stack, and the host's own tag prefix.
+
+`docs/releasing.md` says how a version reaches such a host.

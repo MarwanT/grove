@@ -33,3 +33,6 @@ tmp/
 # Keys
 *.pem
 *.key
+
+# Packed module tarballs (release-pos.sh, pack-candidate.sh)
+Acorn/dist/

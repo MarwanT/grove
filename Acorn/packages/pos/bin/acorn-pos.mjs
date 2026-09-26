@@ -29,9 +29,14 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // The checks live in TypeScript (src/testing/checks.ts) so the vitest assertions and this
-// CLI share them. Node 22.6+ strips types; on a Node that has it behind a flag, re-run.
-if (!process.features?.typescript) {
-  const r = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', ...process.argv.slice(1)], { stdio: 'inherit' })
+// CLI share them. The hooks strip the types themselves (so the package works from a host's
+// node_modules — see ts-resolve-hooks.mjs); `stripTypeScriptTypes` prints an experimental
+// warning once per process, so re-run with it silenced (and, on a Node that keeps type
+// stripping behind a flag, with that flag).
+const QUIET = '--disable-warning=ExperimentalWarning'
+if (!process.execArgv.includes(QUIET)) {
+  const flags = process.features?.typescript ? [QUIET] : [QUIET, '--experimental-strip-types']
+  const r = spawnSync(process.execPath, [...flags, ...process.argv.slice(1)], { stdio: 'inherit' })
   process.exit(r.status ?? 1)
 }
 register('./ts-resolve-hooks.mjs', import.meta.url)

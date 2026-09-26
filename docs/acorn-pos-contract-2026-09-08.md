@@ -11,6 +11,7 @@ Stage 1 of `acorn-pos-extraction-plan-2026-09-08.md` produced `@acorn/pos` at
 | `Acorn/packages/pos/docs/invariants.md` | the money-path invariants (Mallool's, re-rooted) plus the channel and business-date rules |
 | `Acorn/packages/pos/docs/mount-manifest.md` | the route manifest, the `acorn-pos` CLI, the host contract test |
 | `Acorn/packages/pos/docs/migrations.md` | the SQL baseline, the business-day model, the 14 proofs and the by-hand race |
+| `Acorn/packages/pos/docs/releasing.md` | the version and level rule, the merge gate for two hosts, the release and candidate flow (Stage 3) |
 
 Decisions that landed during Stage 1 (superseding the plan's sketches where they differ):
 

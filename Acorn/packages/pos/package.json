@@ -1,10 +1,25 @@
 {
   "name": "@acorn/pos",
-  "version": "0.1.0-dev",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "bin": { "acorn-pos": "./bin/acorn-pos.mjs" },
-  "files": ["src", "supabase", "assets", "bin", "templates", "README.md"],
+  "engines": {
+    "node": ">=22.13 <23"
+  },
+  "bin": {
+    "acorn-pos": "./bin/acorn-pos.mjs"
+  },
+  "files": [
+    "src",
+    "supabase",
+    "assets",
+    "bin",
+    "templates",
+    "scripts",
+    "docs",
+    "CHANGELOG.md",
+    "README.md"
+  ],
   "exports": {
     "./core/*": "./src/core/*/index.ts",
     "./server": "./src/server/index.ts",

@@ -25,6 +25,9 @@ case "$BUMP" in major|minor|patch) ;; *) die "usage: npm run release -- <major|m
 # ── Preflight ─────────────────────────────────────────────────────────────────
 git diff --quiet && git diff --cached --quiet || die "working tree not clean — commit or stash first."
 [ "$(git rev-parse --abbrev-ref HEAD)" = "development" ] || die "checkout 'development' first (releases are cut from development)."
+# A host outside the workspace vendors @acorn/pos as a tarball; a release candidate
+# (…-rc.<sha>) is for testing a module branch and must never reach production.
+grep -Eq '"@acorn/pos"[[:space:]]*:[[:space:]]*"[^"]*-rc' package.json && die "package.json pins a release candidate of @acorn/pos — vendor the released tarball first."
 
 info "fetching origin…"
 git fetch --quiet origin || die "git fetch failed."

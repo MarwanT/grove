@@ -39,10 +39,16 @@ custom domain attached). On 2026-09-15 the two invited accounts were promoted to
 full smoke ran on production in Marwan's session (two more defects fixed and redeployed);
 the test rows were wiped after a backup. Next: the owner's soak on the till, the data reset
 before the first real service, go-live, the handover doc and the nightly backup job.
-Stage 3 (Mallool) is planned in detail: `docs/acorn-pos-stage3-plan-2026-09-15.md` (approved 2026-09-15; a
-vendored tarball, a level rule for module releases, DoubleJ moving to `main` at G0, the Grove remote
-`origin` pushed from G0 on, and a Mallool session prompt as the last Grove deliverable). The §12 answers landed on 2026-09-26 (all fifteen deltas accepted, backups daily at 04:00, no soak
-gate: DoubleJ has been in real service since 2026-09-15); execution starts with G0 on explicit go. Update this file as decisions land.
+Stage 3 (Mallool) is planned in detail: `docs/acorn-pos-stage3-plan-2026-09-15.md` (approved
+2026-09-15; the §12 answers on 2026-09-26: all fifteen visible deltas accepted, backups daily at
+04:00, no soak gate — DoubleJ has been in real service since 2026-09-15). G0 ran on 2026-09-26:
+`main` created, `acorn-pos-v0.1.0` and `doublej-v0.1.0` tagged on `f69019d` (the deployed DoubleJ
+build), everything pushed to `origin`. The Grove slice (`feature/stage3-module`: the tarball spike
+`docs/acorn-pos-tarball-spike-2026-09-26.md`, the CLI running from `node_modules`, `acorn-pos.json`,
+the render flags, the exported request helpers, `docs/releasing.md`, the release and candidate
+scripts) releases as `@acorn/pos` 0.2.0; the last Grove deliverable is the Mallool session prompt
+`docs/PROMPT-mallool-stage3-<date>.md`, after which the Mallool part runs from a Mallool session.
+Update this file as decisions land.
 
 ## Layout
 
@@ -64,7 +70,9 @@ Grove/
 
 Git: one repository at the Grove root. Branches `main` (released) and `development`
 (integration); feature branches off `development`; `--no-ff` merges. Tags are prefixed per
-release line: `acorn-pos-v*`, `doublej-v*`. No remote until Marwan creates one.
+release line: `acorn-pos-v*`, `doublej-v*`. Remote `origin` = `git@github.com:MarwanT/grove.git`
+(2026-09-26): `main`, `development` and the tags are pushed; every release script pushes; a feature
+branch is pushed when its review round starts.
 
 ## Roles and boundaries
 
@@ -214,7 +222,8 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
 
 - Acorn modules other than POS. A standalone Ledger module splits out only when a second
   writer family appears (Mallool's expenses).
-- The Mallool re-integration. It is planned as the last stage, not executed from Grove.
+- The Mallool-side execution of Stage 3. Grove ships the module and the session prompt; the
+  adoption runs from a Mallool session that reads Grove and writes nothing into it.
 - A second concurrent till, kitchen screen or runner's phone: that needs a real sync
   engine the module does not have.
 - Restaurant features the bakery POS lacks (table or seat service, modifiers, kitchen
@@ -274,11 +283,22 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
   exist on Free, so the nightly dump from Marwan's Mac is the backup — the upgrade trigger
   for Pro (~$35/month for the two prods) is wanting backups that do not depend on that Mac.
   Mallool's `refresh-dev.sh` needs re-pointing at a local stack: Mallool work, not Grove's.
+- **Two hosts (decided 2026-09-15, Stage 3 plan §3; rules in `Acorn/packages/pos/docs/releasing.md`)**:
+  Mallool consumes `@acorn/pos` as a vendored `npm pack` tarball (`file:vendor/acorn-pos-<v>.tgz`),
+  never by joining the workspace. `Acorn/packages/pos/package.json` `version` is the truth; a
+  release is `Acorn/scripts/release-pos.sh` (bump, `--no-ff` into `main`, tag `acorn-pos-vX.Y.Z`,
+  pack into the gitignored `Acorn/dist/`, push). The level rule replaces 0.x semver: PATCH =
+  reinstall; MINOR = reinstall + `sync`/`mount`/`db push`; MAJOR = a hand-written host file or
+  host data changes. **Module work stays on its feature branch until both hosts are green**
+  (root suite, proofs when SQL changed, a DoubleJ build, a Mallool candidate check on an `-rc`
+  tarball from `Acorn/scripts/pack-candidate.sh`), so `development` is releasable for either host
+  on any day. DoubleJ deploys only through its `scripts/release.sh` from `main` (tag
+  `doublej-v*`); a DoubleJ release takes whatever `development` holds. The workflow is split:
+  module changes in a Grove session, Mallool changes in a Mallool session with Grove added
+  read-only; the tarball is the only handoff.
 
 ## Open decisions
 
-- How Mallool consumes `@acorn/pos` at Stage 3: a vendored `npm pack` tarball
-  (recommended), Mallool joining the workspace, or GitHub Packages. Decided at Stage 3.
 - Tax and service charge: assumed all-inclusive menu prices with no VAT or service line at
   launch; confirm with the owner.
 - Brand assets: display name, a square logo (192 and 512 px), an accent colour.
@@ -295,3 +315,7 @@ Stage 1, `Acorn/packages/pos/docs/invariants.md`), with the day-close rule in
 - Steps that create external resources or need credentials (Supabase project,
   Cloudflare Worker, secrets, DNS, the DoubleJ owner's accounts) are always MANUAL,
   written out for Marwan to do. Never attempt them.
+- A module change found while working on Mallool: Grove session → feature branch → the merge
+  gate → `pack-candidate.sh` → Mallool tests it on a Mallool feature branch → merge →
+  `release-pos.sh` → Mallool vendors the release. DoubleJ's production is untouched until its
+  own release. A Grove session may `git clone` Mallool into the scratchpad to spike; nothing else.

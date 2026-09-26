@@ -41,8 +41,8 @@ the test rows were wiped after a backup. Next: the owner's soak on the till, the
 before the first real service, go-live, the handover doc and the nightly backup job.
 Stage 3 (Mallool) is planned in detail: `docs/acorn-pos-stage3-plan-2026-09-15.md` (approved 2026-09-15; a
 vendored tarball, a level rule for module releases, DoubleJ moving to `main` at G0, the Grove remote
-`origin` pushed from G0 on, and a Mallool session prompt as the last Grove deliverable). Execution starts
-on explicit go after the plan's §12 answers. Update this file as decisions land.
+`origin` pushed from G0 on, and a Mallool session prompt as the last Grove deliverable). The §12 answers landed on 2026-09-26 (all fifteen deltas accepted, backups daily at 04:00, no soak
+gate: DoubleJ has been in real service since 2026-09-15); execution starts with G0 on explicit go. Update this file as decisions land.
 
 ## Layout
 

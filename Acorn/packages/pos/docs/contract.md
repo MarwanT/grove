@@ -25,7 +25,9 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
 - **L1 — the app**: mount every page and route from the manifest (`npx acorn-pos mount`),
   wrap the root layout in `<AcornPosProviders>`, add the middleware. DoubleJ.
 - **L2 — the screens, own navigation**: the same, with the host's own layout, nav and
-  extra pages beside the module's.
+  extra pages beside the module's — and, where the host keeps its own page at one of the
+  module's URLs (Mallool's overview, stats and catalog), that entry listed in
+  `acorn-pos.json` `exclude` so `mount` leaves it alone (`docs/mount-manifest.md`).
 - **L3 — the logic, own UI**: `core/*` and `server`/`api/*` only. The components in
   `react` are optional; the offline engine, the payment flow, the attempt gate and the
   client API facade are all in `core`, so a custom UI keeps every invariant by calling

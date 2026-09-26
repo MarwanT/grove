@@ -15,9 +15,11 @@ import { ROUTE_MANIFEST, mountFileSource, type RouteEntry } from '../manifest'
 export const MODULE_OWNED_API_DIRS = ['tabs', 'sales', 'day-closes', 'menu-sections', 'products'] as const
 
 export type MountProblem =
-  | { kind: 'missing'; hostPath: string; entry: RouteEntry }
-  | { kind: 'drift';   hostPath: string; entry: RouteEntry }
-  | { kind: 'unknown'; hostPath: string }
+  | { kind: 'missing';  hostPath: string; entry: RouteEntry }
+  | { kind: 'drift';    hostPath: string; entry: RouteEntry }
+  | { kind: 'unknown';  hostPath: string }
+  /** An entry the host excludes (acorn-pos.json) but whose generated mount file is present. */
+  | { kind: 'excluded'; hostPath: string; entry: RouteEntry }
 
 function walk(dir: string, acc: string[] = []): string[] {
   if (!existsSync(dir)) return acc
@@ -32,13 +34,22 @@ function walk(dir: string, acc: string[] = []): string[] {
 const posix = (p: string) => p.split(sep).join('/')
 
 /** Every manifest entry present at `appDir/<hostPath>` with exactly the generated two lines,
- *  and nothing unlisted under a module-owned API directory. */
-export function checkHostMounts(appDir: string, configModule = '@/lib/acorn-pos'): MountProblem[] {
+ *  and nothing unlisted under a module-owned API directory. An entry in `exclude` (manifest
+ *  module ids, from acorn-pos.json) is the host's own: its path may hold a host file or
+ *  nothing, but never the generated mount file. */
+export function checkHostMounts(appDir: string, configModule = '@/lib/acorn-pos', exclude: readonly string[] = []): MountProblem[] {
   const problems: MountProblem[] = []
   const listed = new Set<string>()
+  const excluded = new Set(exclude)
   for (const entry of ROUTE_MANIFEST) {
     listed.add(entry.hostPath)
     const file = join(appDir, entry.hostPath)
+    if (excluded.has(entry.module)) {
+      if (existsSync(file) && readFileSync(file, 'utf8') === mountFileSource(entry, configModule)) {
+        problems.push({ kind: 'excluded', hostPath: entry.hostPath, entry })
+      }
+      continue
+    }
     if (!existsSync(file)) { problems.push({ kind: 'missing', hostPath: entry.hostPath, entry }); continue }
     if (readFileSync(file, 'utf8') !== mountFileSource(entry, configModule)) {
       problems.push({ kind: 'drift', hostPath: entry.hostPath, entry })
@@ -56,7 +67,7 @@ export function checkHostMounts(appDir: string, configModule = '@/lib/acorn-pos'
 export type SyncProblem = { kind: 'missing' | 'drift' | 'order'; file: string }
 
 /** Every `*.sql` in the package's migrations directory has a byte-identical copy in the host's. */
-export function checkMigrationsSynced(pkgMigrationsDir: string, hostMigrationsDir: string): SyncProblem[] {
+export function checkMigrationsSynced(pkgMigrationsDir: string, hostMigrationsDir: string, preBaselineMigrations: 'allow' | 'refuse' = 'refuse'): SyncProblem[] {
   const problems: SyncProblem[] = []
   for (const name of readdirSync(pkgMigrationsDir).filter(n => n.endsWith('.sql')).sort()) {
     const host = join(hostMigrationsDir, name)
@@ -67,9 +78,11 @@ export function checkMigrationsSynced(pkgMigrationsDir: string, hostMigrationsDi
   // bootstrap writes the settings row the baseline creates) must come AFTER the module's
   // BASELINE files — a host file that sorts before the last `_acorn_pos_baseline_` file is
   // an error. Later module migrations may legitimately sort after a host's own files.
+  // A host whose schema predates the module (Mallool: 68 files before the baseline) says
+  // `"preBaselineMigrations": "allow"` in acorn-pos.json and the rule is skipped.
   const pkgNames = readdirSync(pkgMigrationsDir).filter(n => n.endsWith('.sql')).sort()
   const last = pkgNames.filter(n => n.includes('_acorn_pos_baseline_')).at(-1)
-  if (last && existsSync(hostMigrationsDir)) {
+  if (last && preBaselineMigrations === 'refuse' && existsSync(hostMigrationsDir)) {
     for (const name of readdirSync(hostMigrationsDir).filter(n => n.endsWith('.sql')).sort()) {
       if (!pkgNames.includes(name) && name < last) problems.push({ kind: 'order', file: name })
     }

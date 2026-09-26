@@ -43,9 +43,14 @@ register('./ts-resolve-hooks.mjs', import.meta.url)
 
 const { ROUTE_MANIFEST, mountFileSource } = await import('../src/manifest.ts')
 const { checkHostMounts, checkMigrationsSynced, checkServiceWorkerSynced, renderServiceWorker } = await import('../src/testing/checks.ts')
+const { readHostConfig } = await import('../src/testing/hostConfig.ts')
 
 const PKG  = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const HOST = process.cwd()
+// The host's optional acorn-pos.json: excluded manifest entries, the service worker's
+// shell, the pre-baseline history switch. Invalid → refuse every command.
+let hostConfig
+try { hostConfig = readHostConfig(HOST) } catch (e) { fail(e.message) }
 
 const [cmd, ...rest] = process.argv.slice(2)
 const flags = {}
@@ -67,31 +72,36 @@ else fail('usage: acorn-pos <mount|sync|render> [--check] [--force] … (see the
 function mount() {
   const appDir = resolve(HOST, flags.app ?? 'app')
   const configModule = flags.config ?? '@/lib/acorn-pos'
-  const problems = checkHostMounts(appDir, configModule)
+  const { exclude } = hostConfig
+  const mounted = ROUTE_MANIFEST.length - exclude.length
+  const summary = exclude.length ? `${mounted} routes mounted, ${exclude.length} excluded by acorn-pos.json, nothing unknown` : `${mounted} routes mounted, nothing unknown`
+  const problems = checkHostMounts(appDir, configModule, exclude)
   if (flags.check) {
-    for (const p of problems) console.log(`${p.kind.padEnd(7)} app/${p.hostPath}`)
-    console.log(problems.length ? `acorn-pos mount --check: ${problems.length} problem(s)` : `acorn-pos mount --check: ${ROUTE_MANIFEST.length} routes mounted, nothing unknown`)
+    for (const p of problems) console.log(`${p.kind.padEnd(8)} app/${p.hostPath}`)
+    console.log(problems.length ? `acorn-pos mount --check: ${problems.length} problem(s)` : `acorn-pos mount --check: ${summary}`)
     process.exit(problems.length ? 1 : 0)
   }
   let written = 0
   for (const p of problems) {
-    if (p.kind === 'unknown') { console.log(`unknown  app/${p.hostPath}  (not in the manifest; move it out of the module-owned path)`); continue }
-    if (p.kind === 'drift' && !flags.force) { console.log(`drift    app/${p.hostPath}  (edited by hand; --force overwrites)`); continue }
+    if (p.kind === 'unknown')  { console.log(`unknown   app/${p.hostPath}  (not in the manifest; move it out of the module-owned path)`); continue }
+    if (p.kind === 'excluded') { console.log(`excluded  app/${p.hostPath}  (a generated mount file at a path acorn-pos.json excludes; delete it or drop the exclusion)`); continue }
+    if (p.kind === 'drift' && !flags.force) { console.log(`drift     app/${p.hostPath}  (edited by hand; --force overwrites)`); continue }
     const file = join(appDir, p.hostPath)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, mountFileSource(p.entry, configModule))
-    console.log(`${p.kind === 'missing' ? 'wrote  ' : 'rewrote'}  app/${p.hostPath}`)
+    console.log(`${p.kind === 'missing' ? 'wrote   ' : 'rewrote '}  app/${p.hostPath}`)
     written++
   }
-  const left = checkHostMounts(appDir, configModule)
+  const left = checkHostMounts(appDir, configModule, exclude)
   console.log(`acorn-pos mount: ${written} file(s) written, ${left.length} problem(s) left`)
   process.exit(left.length ? 1 : 0)
 }
 
+// The shell: --shell, else acorn-pos.json's swShell, else paths.home read textually.
 function swVars() {
   const src = existsSync(join(HOST, 'lib/acorn-pos.ts')) ? readFileSync(join(HOST, 'lib/acorn-pos.ts'), 'utf8') : ''
   const swCacheName = flags['sw-cache'] ?? /swCacheName:\s*'([^']+)'/.exec(src)?.[1]
-  const shell       = flags.shell       ?? /home:\s*'([^']+)'/.exec(src)?.[1]
+  const shell       = flags.shell ?? hostConfig.swShell ?? /home:\s*'([^']+)'/.exec(src)?.[1]
   if (!swCacheName || !shell) fail('cannot read brand.swCacheName / paths.home from lib/acorn-pos.ts — pass --sw-cache and --shell')
   return { swCacheName, shell }
 }
@@ -103,7 +113,7 @@ function sync() {
   const hostSw  = join(HOST, 'public', 'sw.js')
   const vars    = swVars()
   const problems = [
-    ...checkMigrationsSynced(pkgMig, existsSync(hostMig) ? hostMig : join(HOST, 'supabase', '__none__')).map(p => ({ ...p, file: `supabase/migrations/${p.file}` })),
+    ...checkMigrationsSynced(pkgMig, existsSync(hostMig) ? hostMig : join(HOST, 'supabase', '__none__'), hostConfig.preBaselineMigrations).map(p => ({ ...p, file: `supabase/migrations/${p.file}` })),
     ...checkServiceWorkerSynced(tpl, hostSw, vars).map(p => ({ ...p, file: 'public/sw.js' })),
   ]
   if (flags.check) {

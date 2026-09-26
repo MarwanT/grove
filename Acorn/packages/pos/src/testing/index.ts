@@ -1,14 +1,16 @@
 /**
  * `@acorn/pos/testing` — the host contract as vitest assertions. A host's
- * `tests/acorn-pos.contract.test.ts` calls the four `assert*` functions; each throws
- * with the full list of problems so one run names every drift.
+ * `tests/acorn-pos.contract.test.ts` calls the five `assert*` functions; each throws
+ * with the full list of problems so one run names every drift. The mount and migration
+ * assertions read the host's optional `acorn-pos.json` (./hostConfig.ts) the way the CLI does.
  *
- *   import { assertHostMounts, assertMigrationsSynced, assertServiceWorkerSynced, assertMiddlewareMatcher } from '@acorn/pos/testing'
+ *   import { assertHostMounts, assertMigrationsSynced, assertServiceWorkerSynced, assertMiddlewareMatcher, assertWorkerName } from '@acorn/pos/testing'
  *   const host = fileURLToPath(new URL('..', import.meta.url))
  *   it('mounts every route', () => assertHostMounts(host))
  *   it('carries the migrations', () => assertMigrationsSynced(host))
  *   it('serves the rendered service worker', () => assertServiceWorkerSynced(host, { swCacheName: acornPos.brand.swCacheName, shell: acornPos.paths.home }))
  *   it('keeps the middleware matcher', () => assertMiddlewareMatcher(host))
+ *   it('deploys under its own Worker name', () => assertWorkerName(host, acornPos.brand.swCacheName))
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -18,28 +20,33 @@ import {
   checkHostMounts, checkMigrationsSynced, checkServiceWorkerSynced, readMiddlewareMatcher, readWorkerName,
   type ServiceWorkerVars,
 } from './checks'
+import { readHostConfig } from './hostConfig'
 
 export { renderServiceWorker, readMiddlewareMatcher, readWorkerName, MODULE_OWNED_API_DIRS } from './checks'
 export type { MountProblem, SyncProblem, ServiceWorkerVars } from './checks'
+export { readHostConfig, parseHostConfig, HOST_CONFIG_FILE, DEFAULT_HOST_CONFIG } from './hostConfig'
+export type { HostToolingConfig } from './hostConfig'
 
 /** The package root (…/packages/pos), for the migrations directory and the SW template. */
 export const PACKAGE_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
 export function assertHostMounts(hostRoot: string, configModule = '@/lib/acorn-pos'): void {
-  const problems = checkHostMounts(join(hostRoot, 'app'), configModule)
+  const { exclude } = readHostConfig(hostRoot)
+  const problems = checkHostMounts(join(hostRoot, 'app'), configModule, exclude)
   if (problems.length) {
     throw new Error(
-      'Host mounts out of sync with the route manifest (run `npx acorn-pos mount`):\n' +
-      problems.map(p => `  ${p.kind.padEnd(7)} app/${p.hostPath}`).join('\n'),
+      'Host mounts out of sync with the route manifest (run `npx acorn-pos mount`; an `excluded` problem is a generated mount file at a path acorn-pos.json excludes — delete it or drop the exclusion):\n' +
+      problems.map(p => `  ${p.kind.padEnd(8)} app/${p.hostPath}`).join('\n'),
     )
   }
 }
 
 export function assertMigrationsSynced(hostRoot: string): void {
-  const problems = checkMigrationsSynced(join(PACKAGE_ROOT, 'supabase', 'migrations'), join(hostRoot, 'supabase', 'migrations'))
+  const { preBaselineMigrations } = readHostConfig(hostRoot)
+  const problems = checkMigrationsSynced(join(PACKAGE_ROOT, 'supabase', 'migrations'), join(hostRoot, 'supabase', 'migrations'), preBaselineMigrations)
   if (problems.length) {
     throw new Error(
-      'Host migrations out of sync with the package (run `npx acorn-pos sync`; an `order` problem is a host migration that sorts before the baseline — rename it):\n' +
+      'Host migrations out of sync with the package (run `npx acorn-pos sync`; an `order` problem is a host migration that sorts before the baseline — rename it, or set "preBaselineMigrations": "allow" in acorn-pos.json for a history that predates the module):\n' +
       problems.map(p => `  ${p.kind.padEnd(7)} supabase/migrations/${p.file}`).join('\n'),
     )
   }

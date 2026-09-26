@@ -7,9 +7,11 @@ reaching the other's production by accident. Decided in
 
 ## The version and the tag
 
-`package.json` `version` is the source of truth. A release is the commit
-"Release @acorn/pos vX.Y.Z" on `development` that bumps it and adds the `CHANGELOG.md`
-section, merged `--no-ff` into `main` and tagged `acorn-pos-vX.Y.Z` there.
+`package.json` `version` is the source of truth. The `CHANGELOG.md` section is written on
+`development` as the work lands, headed `## X.Y.Z — unreleased · LEVEL`. A release is the
+commit "Release @acorn/pos vX.Y.Z" that bumps the version, syncs the root lockfile and dates
+that heading (`— <date> · tag acorn-pos-vX.Y.Z · LEVEL`), merged `--no-ff` into `main` and
+tagged there.
 `Acorn/scripts/release-pos.sh <major|minor|patch>` does all of it and packs the tarball.
 
 ## What the level means for a host
@@ -61,11 +63,11 @@ clean `development`:
 1. `git fetch origin`; refuse if `development` is behind or local `main` is ahead.
 2. Root `npm test`, `typecheck`, `lint`; `db-proofs.sh` if `supabase/**` changed since the
    last `acorn-pos-v*` tag; `next build` in DoubleJ.
-3. The CHANGELOG has a section for the new version.
+3. The CHANGELOG has a `## X.Y.Z — unreleased · LEVEL` section for the new version.
 4. The prompt: "Mallool candidate check passed? type the rc version" (or `none` for a
    change with no Mallool consequence, recorded as such).
-5. Bump `package.json`, commit, merge `--no-ff` into `main`, tag, fast-forward
-   `development`, `npm pack` into `Acorn/dist/` (gitignored), print the sha256,
-   `git push origin main development <tag>`.
+5. Bump `package.json` and the root lockfile, date the CHANGELOG heading, commit, merge
+   `--no-ff` into `main`, tag, fast-forward `development`, `npm pack` into `Acorn/dist/`
+   (gitignored), print the sha256 and the rollback line, `git push origin main development <tag>`.
 
 No deploy: DoubleJ's release deploys DoubleJ; Mallool's release deploys Mallool.

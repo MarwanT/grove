@@ -11,8 +11,14 @@
  */
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { stripTypeScriptTypes } from 'node:module'
+import * as nodeModule from 'node:module'
 import { fileURLToPath } from 'node:url'
+
+// `stripTypeScriptTypes` exists from Node 22.13 (the CLI's floor; package.json engines).
+const stripTypeScriptTypes = nodeModule.stripTypeScriptTypes
+if (typeof stripTypeScriptTypes !== 'function') {
+  throw new Error(`acorn-pos needs Node >= 22.13 (stripTypeScriptTypes); this is ${process.version}`)
+}
 
 export async function resolve(specifier, context, next) {
   if ((specifier.startsWith('./') || specifier.startsWith('../')) && context.parentURL?.startsWith('file:')

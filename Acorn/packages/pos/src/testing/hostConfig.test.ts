@@ -38,6 +38,7 @@ describe('acorn-pos.json', () => {
     expect(err).toThrow(/"swShell"/)
     expect(err).toThrow(/"preBaselineMigrations"/)
     expect(() => parseHostConfig('{')).toThrow(/not valid JSON/)
+    expect(() => parseHostConfig(JSON.stringify({ exclude: ['pages/stats', 'pages/stats'] }))).toThrow(/more than once/)
     expect(() => parseHostConfig('[]')).toThrow(/JSON object/)
   })
 

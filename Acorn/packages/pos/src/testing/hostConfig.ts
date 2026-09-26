@@ -47,6 +47,8 @@ export function parseHostConfig(source: string): HostToolingConfig {
     else {
       exclude = obj.exclude as string[]
       for (const id of exclude) if (!ids.has(id)) problems.push(`"exclude" names "${id}", which is not a manifest module id`)
+      const dup = exclude.filter((id, i) => exclude.indexOf(id) !== i)
+      if (dup.length) problems.push(`"exclude" lists ${[...new Set(dup)].map(d => `"${d}"`).join(', ')} more than once`)
     }
   }
   let swShell: string | undefined

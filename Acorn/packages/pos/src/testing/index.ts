@@ -18,7 +18,6 @@ import { fileURLToPath } from 'node:url'
 import { MIDDLEWARE_MATCHER } from '../middleware'
 import {
   checkHostMounts, checkMigrationsSynced, checkServiceWorkerSynced, readMiddlewareMatcher, readWorkerName,
-  type ServiceWorkerVars,
 } from './checks'
 import { readHostConfig } from './hostConfig'
 
@@ -52,8 +51,11 @@ export function assertMigrationsSynced(hostRoot: string): void {
   }
 }
 
-export function assertServiceWorkerSynced(hostRoot: string, vars: ServiceWorkerVars): void {
-  const problems = checkServiceWorkerSynced(join(PACKAGE_ROOT, 'assets', 'sw.js'), join(hostRoot, 'public', 'sw.js'), vars)
+/** `shell` may be left out when acorn-pos.json names `swShell` — then the assertion and the CLI read the same value. */
+export function assertServiceWorkerSynced(hostRoot: string, vars: { swCacheName: string; shell?: string }): void {
+  const shell = vars.shell ?? readHostConfig(hostRoot).swShell
+  if (!shell) throw new Error('assertServiceWorkerSynced: pass `shell` (paths.home) or set "swShell" in acorn-pos.json')
+  const problems = checkServiceWorkerSynced(join(PACKAGE_ROOT, 'assets', 'sw.js'), join(hostRoot, 'public', 'sw.js'), { swCacheName: vars.swCacheName, shell })
   if (problems.length) {
     throw new Error(`public/sw.js is ${problems[0].kind} — the rendered assets/sw.js template (run \`npx acorn-pos sync\`)`)
   }

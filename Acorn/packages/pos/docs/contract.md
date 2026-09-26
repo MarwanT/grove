@@ -127,7 +127,7 @@ plus:
 - **vitest**: alias `server-only` to a stub (`tests/stubs/server-only.ts`, as DoubleJ) so
   `lib/acorn-pos.ts` imports in the contract test; `@acorn/pos/testing` loads from
   `node_modules` with no other setting (vite inlines `.ts`).
-- **Node ≥ 22.6** (`.nvmrc`): the CLI strips its own types (`bin/ts-resolve-hooks.mjs`).
+- **Node ≥ 22.13** (`.nvmrc`; `engines` in the package): the CLI strips its own types (`bin/ts-resolve-hooks.mjs`).
 - **`acorn-pos.json`** when the host keeps its own pages at module URLs, caches a shell other
   than `paths.home`, or has migrations that predate the baseline (`docs/mount-manifest.md`).
 - **`render`** with `--no-bootstrap` when `profiles` already exists, `--dev-ref 127.0.0.1`

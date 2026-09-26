@@ -13,7 +13,9 @@
  *       renders assets/sw.js into public/sw.js. The cache name defaults to what
  *       lib/acorn-pos.ts declares (read textually: brand.swCacheName); the shell to
  *       acorn-pos.json's swShell, else paths.home. A pre-baseline host history is
- *       an error unless acorn-pos.json allows it.
+ *       an error unless acorn-pos.json allows it. NOTE: `sync --shell` is the service
+ *       worker's OFFLINE shell; `render --shell` below is paths.home (the manifest's
+ *       start_url and the scripts' shell) — two different pages for a host like Mallool.
  *
  *   acorn-pos render [--app-name DoubleJ] [--slug doublej] [--env-prefix DOUBLEJ] [--tag-prefix doublej-v]
  *                    [--prod-ref X] [--dev-ref Y] [--time-zone Asia/Beirut] [--mode explicit]
@@ -59,12 +61,19 @@ let hostConfig
 try { hostConfig = readHostConfig(HOST) } catch (e) { fail(e.message) }
 
 const [cmd, ...rest] = process.argv.slice(2)
+const BOOLEAN_FLAGS = new Set(['check', 'force', 'no-bootstrap', 'no-reset-sql'])
+const FLAGS_BY_COMMAND = {
+  mount:  ['check', 'force', 'app', 'config'],
+  sync:   ['check', 'sw-cache', 'shell'],
+  render: ['app-name', 'slug', 'env-prefix', 'tag-prefix', 'prod-ref', 'dev-ref', 'time-zone', 'mode', 'shell', 'no-bootstrap', 'no-reset-sql'],
+}
 const flags = {}
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i]
   if (!a.startsWith('--')) fail(`unexpected argument ${a}`)
   const key = a.slice(2)
-  if (key === 'check' || key === 'force' || key.startsWith('no-')) flags[key] = true
+  if (FLAGS_BY_COMMAND[cmd] && !FLAGS_BY_COMMAND[cmd].includes(key)) fail(`--${key} is not a flag of \`${cmd}\` (accepted: ${FLAGS_BY_COMMAND[cmd].map(f => '--' + f).join(' ')})`)
+  if (BOOLEAN_FLAGS.has(key)) flags[key] = true
   else flags[key] = rest[++i] ?? fail(`--${key} needs a value`)
 }
 

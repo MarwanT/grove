@@ -46,6 +46,9 @@ VERSION="${MA}.${MI}.${PA}"
 TAG="${TAG_PREFIX}${VERSION}"
 git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists locally."
 grep -q "^## ${VERSION} " "$PKG/CHANGELOG.md" || die "$PKG/CHANGELOG.md has no '## ${VERSION} …' section — write it (with the level and the upgrade notes) first."
+# The section is written as "## X.Y.Z — unreleased · LEVEL" while the work is on development;
+# the release commit dates it and names the tag, so the packed CHANGELOG says when it shipped.
+grep -q "^## ${VERSION} — unreleased · " "$PKG/CHANGELOG.md" || die "$PKG/CHANGELOG.md: the '## ${VERSION}' heading must read '## ${VERSION} — unreleased · <LEVEL>' (the script dates it)."
 
 # ── The merge gate (releasing.md) ─────────────────────────────────────────────
 info "running the root suite, typecheck and lint…"
@@ -80,8 +83,13 @@ printf '\n\033[1mRelease %s\033[0m  (from development %s, last %s)\nProceed? [y/
 read -r ans; { [ "$ans" = y ] || [ "$ans" = Y ]; } || die "aborted."
 
 OLD_MAIN="$(git rev-parse main)"; OLD_DEV="$(git rev-parse development)"
+ROLLBACK="git tag -d $TAG; git branch -f main $OLD_MAIN; git checkout development && git reset --hard $OLD_DEV"
 npm pkg set version="$VERSION" -w @acorn/pos >/dev/null || die "npm pkg set failed."
-git add "$PKG/package.json" package-lock.json
+# npm pkg set touches only the package's manifest; the root lockfile carries the workspace
+# package's version too and must follow, or the next npm install dirties the tree.
+npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null 2>&1 || { git checkout -q -- "$PKG/package.json" package-lock.json; die "lockfile sync failed."; }
+sed -i '' "s/^## ${VERSION} — unreleased · /## ${VERSION} — $(date +%F) · tag ${TAG} · /" "$PKG/CHANGELOG.md"
+git add "$PKG/package.json" "$PKG/CHANGELOG.md" package-lock.json
 git commit -q -m "Release @acorn/pos v${VERSION}" || die "release commit failed."
 git checkout -q main || die "checkout main failed."
 if ! git merge --no-ff development -m "Release @acorn/pos v${VERSION}"; then
@@ -91,11 +99,11 @@ fi
 git tag -a "$TAG" -m "@acorn/pos v${VERSION} — Mallool candidate check: ${RC}"
 git checkout -q development && git merge -q --ff-only main || die "could not fast-forward development to main."
 mkdir -p "$DIST"
-npm pack -w @acorn/pos --pack-destination "$DIST" >/tmp/acorn_pos_release_pack.log 2>&1 || die "npm pack failed."
+npm pack -w @acorn/pos --pack-destination "$DIST" >/tmp/acorn_pos_release_pack.log 2>&1 || die "npm pack failed — merged and tagged but not packed; retry: npm pack -w @acorn/pos --pack-destination $DIST; or roll back: $ROLLBACK"
 TGZ="$DIST/acorn-pos-${VERSION}.tgz"
-[ -f "$TGZ" ] || die "expected $TGZ after npm pack."
+[ -f "$TGZ" ] || die "expected $TGZ after npm pack — merged and tagged; roll back: $ROLLBACK"
 ok "merged, tagged $TAG, packed $TGZ ($(shasum -a 256 "$TGZ" | cut -c1-16)…)"
 
-git push origin main development "$TAG" || die "pushed nothing — run: git push origin main development $TAG"
+git push origin main development "$TAG" || die "push failed (it may be partial) — run: git push origin main development $TAG"
 printf '\n\033[32m🎉 Released %s.\033[0m\n  tarball: %s\n  sha256:  %s\n  Mallool: scripts/vendor-acorn-pos.sh %s\n' "$TAG" "$TGZ" "$(shasum -a 256 "$TGZ" | cut -d' ' -f1)" "$(cd "$DIST" && pwd)/acorn-pos-${VERSION}.tgz"
-printf '  roll back (before anyone pulls): git tag -d %s && git branch -f main %s && git checkout development && git reset --hard %s\n' "$TAG" "$OLD_MAIN" "$OLD_DEV"
+printf '  roll back (before anyone pulls; then git push --force-with-lease and delete the remote tag): %s\n' "$ROLLBACK"

@@ -356,3 +356,15 @@ Written at G8, after `acorn-pos-v0.2.0` exists, in the shape of `docs/PROMPT-aco
 8. **Reporting back.** What the Mallool session writes into Grove's next session: the review-log lines, the `sw.js` diff decision (D15), the replica-check numbers, the release tag and date, and any module change request (which goes back through §3.3's loop as a candidate tarball).
 
 The prompt cites files by path and never copies Mallool's project refs or connection strings into Grove.
+
+## Addendum — answers to the open questions (2026-09-26)
+
+| # | Question | Marwan's answer | Effect on the plan |
+|---|---|---|---|
+| — | The live DoubleJ Worker's build | `development`'s head (`14506d6`) | G0 tags that commit as `doublej-v0.1.0` and `acorn-pos-v0.1.0`; no DoubleJ release is needed first |
+| 1 | The fifteen visible deltas (§4) | All fifteen accepted | No module mode or flag is added; the replay projection (§8.2) stays as designed |
+| 2 | The backup schedule (D14) | Daily at 04:00 | The template's plist as is; no schedule parameter in G3 |
+| 3 | The soak length | **The two-week rule is removed.** DoubleJ has been in real daily service since 2026-09-15 and is doing well | Mallool's `v0.3.0` releases as soon as its own verification (§8) is green; the "Rel" row of §10 no longer waits on a date |
+| 4 | The handover route name (C9) | Not raised; the recommendation stands | `POST /api/demand/[id]/handover` |
+
+Execution starts with G0 on Marwan's go.

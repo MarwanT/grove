@@ -55,7 +55,11 @@ validity source; `beginAttempt` / `applyPaidLines` the payment attempt. See
 `ApiResult<T>` (`gate` set when the device refused). **`api.tabs.update / addItem /
 updateItem / removeItem / checkout / reopen` run the attempt gate** (`GATED_TAB_MUTATORS`);
 `list / open / payItems / payProbe` do not (`UNGATED_TAB_CALLS`, each with its reason).
-`attemptGate(tabId)` itself, `GATE_FAIL_CLOSED_MSG`, `UNSYNCED_LOCAL_MSG`.
+`attemptGate(tabId)` itself, `GATE_FAIL_CLOSED_MSG`, `UNSYNCED_LOCAL_MSG`. The request
+helpers `reqJson`, `getJson`, `postJson`, `patchJson`, `deleteJson` are exported so a host
+composes its own endpoints on them — `export const api = { ...acornApi, receipts: { … } }` —
+and never copies the rule that an absent `status` means the request never reached the
+server (the offline classification reads it).
 
 ## `@acorn/pos/core/auth`
 `fetchUserRole(sb, userId, source?)`, `isTransientAuthError`.

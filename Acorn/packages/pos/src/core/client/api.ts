@@ -16,6 +16,11 @@ import type {
  *
  * Components call `api.sales.record(...)` instead of constructing fetches
  * by hand — when the validators change, the call sites get a type error.
+ *
+ * `reqJson`, `getJson` and the three named wrappers are exported so a host composes its
+ * own endpoints on the same semantics — `{ ...api, receipts: { create: (b) => postJson(…) } }`
+ * — instead of copying this file: the absent-`status` rule below is what the offline
+ * classification reads, and two copies of it would drift.
  */
 /** `status` is absent when the request never reached the server (offline, DNS, abort) —
  *  which is how a caller tells "no network" from "the server said no". */
@@ -26,7 +31,7 @@ export type ApiResult<T> =
    *  tab refused it (an unresolved payment attempt, an unreadable store, unsynced edits). */
   | { ok: false; error: string; status?: number; gate?: GateRefusal }
 
-async function reqJson<T>(
+export async function reqJson<T>(
   method: 'POST' | 'PATCH' | 'DELETE',
   path:   string,
   body?:  unknown,
@@ -55,7 +60,7 @@ async function reqJson<T>(
   return { ok: true, data: json as T }
 }
 
-async function getJson<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
+export async function getJson<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   let res: Response
   try {
     res = await fetch(path, init)
@@ -101,9 +106,9 @@ async function gated<T>(
   return send()
 }
 
-const postJson   = <T,>(path: string, body: unknown) => reqJson<T>('POST',   path, body)
-const patchJson  = <T,>(path: string, body: unknown) => reqJson<T>('PATCH',  path, body)
-const deleteJson = <T,>(path: string)                => reqJson<T>('DELETE', path)
+export const postJson   = <T,>(path: string, body: unknown) => reqJson<T>('POST',   path, body)
+export const patchJson  = <T,>(path: string, body: unknown) => reqJson<T>('PATCH',  path, body)
+export const deleteJson = <T,>(path: string)                => reqJson<T>('DELETE', path)
 
 export type CreateProductResponse = { productId: string }
 export type RecordSaleResponse    = { saleId: string }

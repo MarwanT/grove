@@ -46,9 +46,12 @@ Stage 3 (Mallool) is planned in detail: `docs/acorn-pos-stage3-plan-2026-09-15.m
 build), everything pushed to `origin`. The Grove slice (`feature/stage3-module`: the tarball spike
 `docs/acorn-pos-tarball-spike-2026-09-26.md`, the CLI running from `node_modules`, `acorn-pos.json`,
 the render flags, the exported request helpers, `docs/releasing.md`, the release and candidate
-scripts) releases as `@acorn/pos` 0.2.0; the last Grove deliverable is the Mallool session prompt
-`docs/PROMPT-mallool-stage3-<date>.md`, after which the Mallool part runs from a Mallool session.
-Update this file as decisions land.
+scripts) was merged after review round 4 (0 major, 6 medium, 9 minor — all fixed) and released on
+2026-09-26 as `acorn-pos-v0.2.0` (`4cff574`; the tarball in `Acorn/dist/`, sha256 `40c97951…`).
+**Grove's part of Stage 3 is done.** The Mallool part runs from a Mallool session with the prompt
+`docs/PROMPT-mallool-stage3-2026-09-26.md`; a module change it needs comes back as a feature
+branch, a candidate tarball and a release (`Acorn/packages/pos/docs/releasing.md`). Update this
+file as decisions land.
 
 ## Layout
 

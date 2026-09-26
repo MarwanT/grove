@@ -3,7 +3,7 @@
 Levels per `docs/releasing.md`: PATCH (reinstall), MINOR (reinstall + `sync`/`mount`/`db push`),
 MAJOR (a hand-written host file or host data changes).
 
-## 0.2.0 — unreleased · MINOR
+## 0.2.0 — 2026-09-26 · tag acorn-pos-v0.2.0 · MINOR
 
 The Stage 3 slice: what a host in another repository needs.
 

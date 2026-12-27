@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { api } from '../../core/client'
 import { ChevronLeft, Minus, Plus, Trash2, Pencil, Check } from 'lucide-react'
-import { formatUSD } from '../../core/money'
+import { formatUSD, lbpDue } from '../../core/money'
 import { setOnDbBlocked } from '../../core/offline'
 import {
   seedReference, reconcileFromServer, onTabsChange, pokeTabs,
@@ -18,6 +18,7 @@ import { serverTabsSchema } from '../../core/tabs'
 import { tabValidity, drainTabs } from '../../core/offline'
 import { nextDbError, windowLockMessage, type DbError, type ReconcileOutcome } from '../../core/flows'
 import { useAcornPos } from '../providers'
+import LbpDue from './LbpDue'
 import { usePayment } from './usePayment'
 import PaymentFields from './PaymentFields'
 import { subtotalOf, lineTotalOf, isPayable } from '../../core/tabs'
@@ -365,7 +366,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online, businessDa
   const router = useRouter()
   const [checkout, setCheckout] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const { calendar } = useAcornPos()
+  const { calendar, currencies } = useAcornPos()
   const [saleDate, setSaleDate] = useState(businessDate)   // default today; set earlier to backdate the sale
   const [dateTouched, setDateTouched] = useState(false)       // only backdate if the baker actually picked a date
   const [error, setError]       = useState('')
@@ -484,7 +485,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online, businessDa
               <span>{tipUsd > 0 ? 'Paid' : 'Total'}</span><span className="tabular-nums">{formatUSD(paid)}</span>
             </div>
             {isLbp && c?.usdLbpRate != null && (
-              <p className="text-right text-xs text-stone-400 tabular-nums">≈ {Math.round(paid * c.usdLbpRate).toLocaleString()} LBP @ {c.usdLbpRate.toLocaleString()}/USD</p>
+              <p className="text-right text-xs text-stone-400 tabular-nums">≈ {lbpDue(total, tipUsd, c.usdLbpRate, currencies.secondary?.cashStep).toLocaleString()} LBP @ {c.usdLbpRate.toLocaleString()}/USD</p>
             )}
           </div>
         </div>
@@ -804,7 +805,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online, businessDa
               <span className="text-stone-500 text-sm">Total </span>
               <span className="text-lg font-semibold text-stone-900 tabular-nums">{formatUSD(total)}</span>
               {tipNum > 0 && <span className="text-sm text-stone-500"> +tip {formatUSD(tipNum)} = <span className="font-medium text-stone-700 tabular-nums">{formatUSD(total + tipNum)}</span></span>}
-              {currency === 'lbp' && rateNum > 0 && <span className="block text-xs text-stone-400 tabular-nums">≈ {Math.round((total + tipNum) * rateNum).toLocaleString()} LBP</span>}
+              <LbpDue currency={currency} rate={rateNum} total={total} tip={tipNum} />
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setCheckout(false)} className="text-sm text-stone-500">Back</button>
@@ -863,6 +864,7 @@ function TabPane({ tab, products, sections, onDone, openTabs, online, businessDa
               discount={discount} setDiscount={setDiscount} tip={tip} setTip={setTip} disabled={splitBusy} />
             {/* Subtotal-with-tip, matching TabDetail: the button must say what will be charged. */}
             <button onClick={() => guard(paySelected())} disabled={splitBusy || splitCount === 0 || !isPayable(splitTotal) || !online} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white disabled:bg-stone-300">Pay {formatUSD(splitTotal + tipNum)}</button>
+            <LbpDue currency={currency} rate={rateNum} total={splitTotal} tip={tipNum} />
           </div>
           {!online && <p className="text-xs text-stone-400">Pay-some needs a connection — offline, move items to a new tab and check it out.</p>}
           </>)}

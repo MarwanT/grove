@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePayment } from './usePayment'
 import { useAcornPos } from '../providers'
+import LbpDue from './LbpDue'
 import { getDB } from '../../core/offline'
 import PaymentFields from './PaymentFields'
 import { buildCheckoutInput } from '../../core/flows'
@@ -33,6 +34,8 @@ export type TabSale = {
   occurred_at: string; business_date: string
   subtotal_usd: number; discount_usd: number; total_usd: number; tip_usd: number
   currency: 'usd' | 'lbp'; usd_lbp_rate: number | null
+  /** The LBP the ledger recorded for this sale, tip included. */
+  lbp_paid: number | null
 } | null
 export type TabVersion = {
   id: string; occurredAt: string; businessDate: string
@@ -254,9 +257,7 @@ export default function TabDetailClient({
               {tipNum > 0 && (
                 <span className="text-sm text-stone-500"> +tip {formatUSD(tipNum)} = <span className="font-medium text-stone-700 tabular-nums">{formatUSD(total + tipNum)}</span></span>
               )}
-              {currency === 'lbp' && rateNum > 0 && (
-                <span className="block text-xs text-stone-400 tabular-nums">≈ {Math.round((total + tipNum) * rateNum).toLocaleString()} LBP</span>
-              )}
+              <LbpDue currency={currency} rate={rateNum} total={total} tip={tipNum} />
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setCheckout(false)} disabled={busy} className="text-sm text-stone-500">Back</button>
@@ -308,6 +309,7 @@ export default function TabDetailClient({
               <span className="text-stone-500 text-sm">Selected </span>
               <span className="text-lg font-semibold text-stone-900 tabular-nums">{formatUSD(splitTotal)}</span>
               <span className="text-xs text-stone-400"> · {splitCount} {splitCount === 1 ? 'item' : 'items'}</span>
+              <LbpDue currency={currency} rate={rateNum} total={splitTotal} tip={tipNum} />
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => { setSplitMode(false); pay.resetSplit() }} disabled={busy} className="text-sm text-stone-500">Cancel</button>
@@ -408,7 +410,7 @@ function Bill({ tab, subtotal, sale, versions, payments, canEditDate }: { tab: T
             </div>
             {isLbp && sale?.usd_lbp_rate != null && (
               <p className="text-right text-xs text-stone-400 tabular-nums">
-                ≈ {Math.round(paid * sale.usd_lbp_rate).toLocaleString()} LBP @ {sale.usd_lbp_rate.toLocaleString()}/USD
+                ≈ {(sale.lbp_paid ?? Math.round(paid * sale.usd_lbp_rate)).toLocaleString()} LBP @ {sale.usd_lbp_rate.toLocaleString()}/USD
               </p>
             )}
           </div>

@@ -10,6 +10,7 @@ immutable; a change is a new file).
 | `…000002_acorn_pos_baseline_functions.sql` | the other 20 functions (below); drops the two list functions first because their return types changed |
 | `…000003_acorn_pos_baseline_triggers_defaults_grants.sql` | the four triggers; the explicit revoke/grant pair for all 22 functions; the default-privileges backstop |
 | `20260915000001_acorn_pos_lbp_whole_pounds.sql` | the first post-baseline module migration: `record_sale`, `amend_sale_tip` and `day_expected` round every LBP native amount to whole pounds (`create or replace` keeps the grants) |
+| `20261227000001_acorn_pos_lbp_cash_step.sql` | `acorn_pos_settings.lbp_cash_step` (default 1); `record_sale` and `amend_sale_tip` record each LBP leg to the nearest multiple of it. Past rows are not restated |
 
 Order matters: file 1's helpers precede the tables whose backfills call them; file 3's
 triggers reference file 2's functions. A live database applies the three in one push
@@ -40,7 +41,7 @@ backstop for the migration role).
 
 ## The business day
 
-`acorn_pos_settings` holds `time_zone`, `business_day_mode` and `open_business_date`.
+`acorn_pos_settings` holds `time_zone`, `business_day_mode`, `open_business_date` and `lbp_cash_step`.
 `sales.business_date`, `tabs.business_date` and `ledger_entries.business_date` are
 stamped once at insert and never re-derived (adding a close later must not move a sale
 between days — the same attestation principle as `day_closes.expected_*`).
@@ -118,6 +119,7 @@ commit that touches SQL and record the result in the commit message.
 | 13 | channel filters and the channel-agnostic aggregate |
 | 14 | convergence from Mallool's column set with rows near midnight: local dates, never `current_date` |
 | 15 | LBP amounts are whole pounds for every writer (tip at a non-round rate, a host-sent fraction, an amended tip) and on read for rows written before the rounding |
+| 16 | the LBP cash step: the default changes nothing; at 1,000 the sale, the tip, an amended tip and a rate-only sale round, USD does not move, past rows stand, and a count in notes closes without a note |
 | 90–93 | round 2 (reviewer B): double-charge, lost-sale, wrong-day and stale-close scenario batteries — retries after reopens, a checkout straddling a close, the six-writer stale census, repeated amends |
 | 95 | round 2 regressions: every finding R2-2 … R2-9 asserting the fixed behaviour |
 | 96 | round 2: `anon` and `authenticated` made to actually run 19 functions and DML on all nine tables with rows present — zero leaks; both roles keep Supabase's default DML grants, so RLS-with-zero-policies is the only lock and the proof also fails if any table loses it |

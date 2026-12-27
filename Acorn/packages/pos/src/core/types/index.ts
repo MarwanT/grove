@@ -21,9 +21,9 @@ export interface Database {
       /** One row (id = 1): the module's runtime state. Written by the host bootstrap and by
        *  the stamp trigger / close_day (open_business_date); the app never writes it directly. */
       acorn_pos_settings: {
-        Row:    { id: 1; time_zone: string; business_day_mode: BusinessDayMode; open_business_date: string | null; updated_at: string }
-        Insert: { id: 1; time_zone?: string; business_day_mode?: BusinessDayMode; open_business_date?: string | null }
-        Update: { time_zone?: string; business_day_mode?: BusinessDayMode; open_business_date?: string | null }
+        Row:    { id: 1; time_zone: string; business_day_mode: BusinessDayMode; open_business_date: string | null; lbp_cash_step: number; updated_at: string }
+        Insert: { id: 1; time_zone?: string; business_day_mode?: BusinessDayMode; open_business_date?: string | null; lbp_cash_step?: number }
+        Update: { time_zone?: string; business_day_mode?: BusinessDayMode; open_business_date?: string | null; lbp_cash_step?: number }
       }
       menu_sections: {
         Row: { id: string; code: number; name: string; sort_order: number; archived_at: string | null; created_at: string }

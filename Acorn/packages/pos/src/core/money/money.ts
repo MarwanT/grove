@@ -18,3 +18,17 @@ export function toUsd(amount: number, currency: Currency, rate: number | null): 
  * typo — an LBP amount keyed into a USD field.
  */
 export const PRICE_MAX = 1_000_000
+
+/** One LBP leg in whole pounds, then to the cash step: the same two roundings, in the same
+ *  order, that the server and `record_sale` apply. */
+const lbpLeg = (usd: number, rate: number, step: number) =>
+  Math.round(Math.round(usd * rate) / step) * step
+
+/**
+ * What the cashier collects in LBP. The sale and the tip are separate ledger rows and round
+ * separately (`amend_sale_tip` rebuilds one without the other), so this rounds each leg and
+ * adds them. Rounding the sum instead would show a figure the day close does not expect.
+ */
+export function lbpDue(totalUsd: number, tipUsd: number, rate: number, cashStep = 1): number {
+  return lbpLeg(totalUsd, rate, cashStep) + lbpLeg(tipUsd, rate, cashStep)
+}

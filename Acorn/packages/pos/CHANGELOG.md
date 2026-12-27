@@ -3,6 +3,23 @@
 Levels per `docs/releasing.md`: PATCH (reinstall), MINOR (reinstall + `sync`/`mount`/`db push`),
 MAJOR (a hand-written host file or host data changes).
 
+## 0.3.0 — unreleased · MINOR
+
+LBP payments can be taken to a cash step, so a drawer of notes balances at the day close.
+
+- `currencies.secondary.cashStep` (optional; absent = whole pounds, as before) and the
+  matching `acorn_pos_settings.lbp_cash_step` (default 1), new module migration
+  `20261227000001_acorn_pos_lbp_cash_step.sql`: `record_sale` and `amend_sale_tip` record
+  each LBP leg to the nearest multiple. USD amounts, revenue and past rows do not change.
+- With a step the checkout and quick sale say "Collect N LBP" instead of "≈ N LBP".
+- A split payment in LBP now shows its LBP amount on both surfaces; it showed none.
+- A server-side bill shows the LBP the ledger recorded instead of converting again.
+- `lbpDue` exported from `@acorn/pos/core/money`.
+
+**Upgrade notes.** `sync`, `db push`, deploy. DoubleJ: its own migration
+`20261227000002_host_lbp_cash_step.sql` sets the step to 1,000. Mallool: nothing to set;
+without a step only the split-payment LBP line is new.
+
 ## 0.2.0 — 2026-09-26 · tag acorn-pos-v0.2.0 · MINOR
 
 The Stage 3 slice: what a host in another repository needs.

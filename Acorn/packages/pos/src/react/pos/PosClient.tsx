@@ -8,6 +8,7 @@ import { drain, pokeOutbox, onOutboxChange } from '../../core/offline'
 import type { OutboxRow } from '../../core/offline'
 import { useOutbox } from '../providers/OutboxProvider'
 import { useAcornPos } from '../providers'
+import LbpDue from '../tables/LbpDue'
 import { oversellHits } from '../../core/flows'
 import MenuPicker from './MenuPicker'
 import SyncPill from './SyncPill'
@@ -302,9 +303,7 @@ export default function PosClient({ products, sections, businessDate }: { produc
             {tipNum > 0 && (
               <span className="text-sm text-stone-500"> +tip {formatUSD(tipNum)} = <span className="font-medium text-stone-700 tabular-nums">{formatUSD(total + tipNum)}</span></span>
             )}
-            {currency === 'lbp' && rateNum > 0 && (
-              <span className="block text-xs text-stone-400 tabular-nums">≈ {Math.round((total + tipNum) * rateNum).toLocaleString()} LBP</span>
-            )}
+            <LbpDue currency={currency} rate={rateNum} total={total} tip={tipNum} />
           </div>
           <button
             onClick={record}

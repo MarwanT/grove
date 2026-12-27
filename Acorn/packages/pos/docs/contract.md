@@ -51,7 +51,7 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
    | `brand.name` | shown in copy (the window-lock sentence, the overview) |
    | `brand.swCacheName` | the service worker's cache name; `brand.idbName` (default `<swCacheName>-pos`) the IndexedDB database |
    | `timeZone` | the business's local zone, for every date on the server and the client; must equal `acorn_pos_settings.time_zone` |
-   | `currencies` | `{ primary: 'usd', secondary?: { code: 'lbp', label } }` — without `secondary` the LBP fields disappear from payment and day-close |
+   | `currencies` | `{ primary: 'usd', secondary?: { code: 'lbp', label, cashStep? } }` — without `secondary` the LBP fields disappear from payment and day-close. `cashStep` (absent = 1) is the LBP multiple every payment and tip is taken to; it must equal `acorn_pos_settings.lbp_cash_step`, set in a host migration after `20261227000001` |
    | `paths.home`, `paths.login` | where the guard sends a signed-in and a signed-out user |
    | `auth.rolesSource` | the table/columns the role lookup reads (default `profiles.id → role`) |
    | `businessDay.mode` | `'calendar'` or `'explicit'`; must equal `acorn_pos_settings.business_day_mode` (the SQL row is what the functions read; the TS field drives copy) |
@@ -98,7 +98,7 @@ ESLint pins the layer rules (`eslint.config.mjs`, verified by `src/boundaries.te
   between Supabase images; the module never relies on them.
 - **The settings row is load-bearing**: every function raises
   `ACORN_POS_SETTINGS_MISSING` without it. The bootstrap migration writes it; keep
-  `time_zone` and `business_day_mode` equal to `lib/acorn-pos.ts`.
+  `time_zone`, `business_day_mode` and `lbp_cash_step` equal to `lib/acorn-pos.ts`.
 - **Shipped migrations are immutable** (CHECKSUMS). A change is a new file — from the first
   database that applies them. Until DoubleJ's first `supabase db push` no database has, so
   a defect in the baseline is corrected in place and CHECKSUMS re-pinned (round 2 did this)

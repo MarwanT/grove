@@ -6,7 +6,13 @@ export type Currency = 'usd' | 'lbp'
 export type CurrencyConfig = {
   primary: 'usd'
   /** Present when the till takes a second currency (Lebanon: LBP). Absent hides every LBP field. */
-  secondary?: { code: 'lbp'; label: string }
+  secondary?: {
+    code: 'lbp'; label: string
+    /** The smallest amount the till deals in, in LBP. Each LBP payment (and its tip) is taken
+     *  and recorded to the nearest multiple. Absent = whole pounds. Must equal
+     *  `acorn_pos_settings.lbp_cash_step`: the SQL row rounds the ledger, this drives copy. */
+    cashStep?: number
+  }
 }
 
 /** `calendar`: a business day is the local calendar date. `explicit`: a day is open until closed. */

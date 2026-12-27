@@ -35,10 +35,20 @@ export default async function TabDetailPage({ params }: Ctx) {
   // Closed tab → load its sale for the bill's true total/discount/currency.
   let sale: TabSale = null
   if (tab.status === 'closed' && tab.sale_id) {
-    const { data } = await (supabase as any).from('sales')
-      .select('occurred_at, business_date, subtotal_usd, discount_usd, total_usd, tip_usd, currency, usd_lbp_rate')
-      .eq('id', tab.sale_id).maybeSingle()
-    sale = (data ?? null) as TabSale
+    const [{ data }, { data: cash }] = await Promise.all([
+      (supabase as any).from('sales')
+        .select('occurred_at, business_date, subtotal_usd, discount_usd, total_usd, tip_usd, currency, usd_lbp_rate')
+        .eq('id', tab.sale_id).maybeSingle(),
+      // The bill shows the LBP that was recorded, not a fresh conversion: a cash step
+      // configured later must not restate what an older sale took.
+      (supabase as any).from('ledger_entries')
+        .select('amount_original').eq('sale_id', tab.sale_id).eq('currency', 'lbp')
+        .in('category', ['sale_revenue', 'tip']),
+    ])
+    const legs = ((cash ?? []) as { amount_original: number | null }[]).map(l => l.amount_original)
+    const lbp_paid = legs.length > 0 && legs.every(a => a != null)
+      ? legs.reduce<number>((s, a) => s + Math.round(Number(a)), 0) : null
+    sale = data ? { ...data, lbp_paid } as TabSale : null
   }
 
   const detail: TabDetail = {

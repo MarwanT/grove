@@ -15,7 +15,8 @@ formatWeekRange }`. The server has one on `getAcornPos().calendar`; the client o
 `useAcornPos().calendar`.
 
 ## `@acorn/pos/core/money`
-`toUsd`, `PRICE_MAX`, `formatUSD`, `formatUSDFine`, `formatLbp(n, label)`.
+`toUsd`, `PRICE_MAX`, `formatUSD`, `formatUSDFine`, `formatLbp(n, label)`,
+`lbpDue(totalUsd, tipUsd, rate, cashStep)`.
 
 ## `@acorn/pos/core/products`
 `createProduct`, `updateProduct`, `deleteProduct`, `listProducts`, `getProduct`, the zod

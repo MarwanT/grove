@@ -36,6 +36,7 @@ describe('baseline migrations', () => {
       '20260909000002_acorn_pos_baseline_functions.sql',
       '20260909000003_acorn_pos_baseline_triggers_defaults_grants.sql',
       '20260915000001_acorn_pos_lbp_whole_pounds.sql',
+      '20261227000001_acorn_pos_lbp_cash_step.sql',
     ])
   })
 })
